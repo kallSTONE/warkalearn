@@ -114,7 +114,7 @@ export default async function Home() {
             price: 3600,
             currency: 'ETB',
             registration_status: 'open',
-            description: t('home.live.subtitle', 'Join instructor-led sessions to practice speaking, ask questions in real time, and learn with peers.'),
+            description: t('home.live.subtitle', 'Join instructor-led sessions to exercise speaking, ask questions in real time, and learn with peers.'),
             cover_image_url: '/assets/images/courses-Thumbnail/DefaultThumbnail.png',
           },
         ]
