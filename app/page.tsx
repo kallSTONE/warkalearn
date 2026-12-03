@@ -52,7 +52,7 @@ export default async function Home() {
     settings?.hero_subtitle ??
     t(
       'home.hero.subtitle',
-      'Neway Learn offers expert-led courses in tech, language, and business with live sessions, projects, and flexible programs.'
+      'Warka Learn offers expert-led courses in tech, language, and business with live sessions, projects, and flexible programs.'
     )
   const heroCtaText = settings?.hero_cta_text ?? t('home.hero.cta', 'Explore programs ->')
   const heroCtaLink = settings?.hero_cta_link ?? '/learn'
@@ -178,7 +178,7 @@ export default async function Home() {
         <div className="z-10 w-full justify-center py-12 md:flex md:w-[45%] md:items-center md:py-20">
           <div className="relative w-full max-w-3xl overflow-hidden rounded-xl shadow-lg aspect-video">
             <iframe
-              title={t('home.hero.video.title', 'Neway Learn Hero Video')}
+              title={t('home.hero.video.title', 'Warka Learn Hero Video')}
               className="h-full w-full"
               loading="lazy"
               referrerPolicy="strict-origin-when-cross-origin"
@@ -372,11 +372,11 @@ export default async function Home() {
         </div>
       </section>
 
-      {/* Benefits of learning with Neway Learn */}
+      {/* Benefits of learning with Warka Learn */}
       <section className="py-16 bg-gradient-to-r from-background via-blue-900/15 dark:via-blue-900/20 to-transparent w-full px-8">
         <div className="container ">
           <div className="text-center mb-12">
-            <h2 className="text-3xl font-montserrat font-bold">{t('home.why.title', 'Why Neway Learn')}</h2>
+            <h2 className="text-3xl font-montserrat font-bold">{t('home.why.title', 'Why Warka Learn')}</h2>
             <p className="text-muted-foreground mt-2 max-w-xl mx-auto">
               {t(
                 'home.why.subtitle',
@@ -460,7 +460,7 @@ export default async function Home() {
             <p className="text-muted-foreground mb-6">
               {t(
                 'home.mentors.p1',
-                'Neway Learn instructors are experienced practitioners across tech, language, and business.'
+                'Warka Learn instructors are experienced practitioners across tech, language, and business.'
               )}
             </p>
             <p className="text-muted-foreground mb-6">
