@@ -47,14 +47,14 @@ export default async function Home() {
   const settings = await getSiteSettings()
   const heroTitle =
     settings?.hero_title ??
-    t('home.hero.title', 'Build skills for work, business, and life')
+    t('home.hero.title', 'Learn New Skills. Unlock New Opportunities. Build Your Future.')
   const heroSubtitle =
     settings?.hero_subtitle ??
     t(
       'home.hero.subtitle',
       'Warka Learn offers expert-led courses in tech, language, and business with live sessions, projects, and flexible programs.'
     )
-  const heroCtaText = settings?.hero_cta_text ?? t('home.hero.cta', 'Explore programs ->')
+  const heroCtaText = settings?.hero_cta_text ?? t('home.hero.cta', 'Explore Our Programs ->')
   const heroCtaLink = settings?.hero_cta_link ?? '/learn'
   const heroVideoId = settings?.hero_video_id ?? 'mSs5scC7hsI'
   
@@ -92,7 +92,7 @@ export default async function Home() {
           {
             id: 'demo-monthly',
             slug: 'demo-monthly',
-            title: t('home.live.demo.monthly.title', 'Neway Premium Monthly (1 month)'),
+            title: t('home.live.demo.monthly.title', 'Warka Premium Monthly (1 month)'),
             instructor_name: 'Lidia M.',
             meeting_platform: t('home.live.demo.monthly.mode', 'Live on Zoom'),
             start_at: new Date(Date.now() + 1000 * 60 * 60 * 24 * 2).toISOString(),
@@ -100,13 +100,13 @@ export default async function Home() {
             price: 1500,
             currency: 'ETB',
             registration_status: 'open',
-            description: t('home.live.subtitle', 'Join instructor-led sessions to practice speaking, ask questions in real time, and learn with peers.'),
+            description: t('home.live.subtitle', 'Experience interactive learning with expert instructors, real-time discussions, practical exercises, and a community of motivated learners.'),
             cover_image_url: '/assets/images/courses-Thumbnail/DefaultThumbnail.png',
           },
           {
             id: 'demo-quarterly', 
             slug: 'demo-quarterly',
-            title: t('home.live.demo.quarterly.title', 'Neway Premium Quarterly (3 months)'),
+            title: t('home.live.demo.quarterly.title', 'Warka Premium Quarterly (3 months)'),
             instructor_name: 'Samuel T.',
             meeting_platform: t('home.live.demo.quarterly.mode', 'Live on Google Meet'),
             start_at: new Date(Date.now() + 1000 * 60 * 60 * 24 * 4).toISOString(),
@@ -114,7 +114,7 @@ export default async function Home() {
             price: 3600,
             currency: 'ETB',
             registration_status: 'open',
-            description: t('home.live.subtitle', 'Join instructor-led sessions to exercise speaking, ask questions in real time, and learn with peers.'),
+            description: t('home.live.subtitle', 'Join instructor-led sessions to practice speaking, ask questions in real time, and learn with peers.'),
             cover_image_url: '/assets/images/courses-Thumbnail/DefaultThumbnail.png',
           },
         ]
@@ -247,7 +247,7 @@ export default async function Home() {
       <section className="py-12 my-2 w-full bg-gradient-to-r from-background via-blue-900/15 dark:via-blue-900/20 to-transparent overflow-hidden">
 
         <h2 className="text-center text-xl sm:text-2xl font-semibold mb-8">
-          {t('home.orgs.title', 'We train Students from these organizations')}
+          {t('home.orgs.title', 'Trusted by Leading Organizations and Institutions')}
         </h2>
 
         <div className="relative w-full overflow-hidden">
@@ -316,7 +316,7 @@ export default async function Home() {
                       })}
                     </p>
                     <p>
-                      <span className="font-medium text-foreground">{t('home.live.format', 'Format:')}</span> {session.meeting_platform}
+                      <span className="font-medium text-foreground">{t('home.live.format', 'Learning Format:')}</span> {session.meeting_platform}
                     </p>
                     <p>
                       <span className="font-medium text-foreground">{t('home.live.price', 'Price:')}</span> {session.currency} {Number(session.price || 0).toLocaleString(locale)}
@@ -380,7 +380,7 @@ export default async function Home() {
             <p className="text-muted-foreground mt-2 max-w-xl mx-auto">
               {t(
                 'home.why.subtitle',
-                'Learn with expert guidance, practical projects, and clear progress at every level.'
+                'Grow with expert guidance, practical projects, and clear progress at every level.'
               )}
             </p>
           </div>
@@ -414,7 +414,7 @@ export default async function Home() {
               <p className="mt-2 text-center text-sm text-muted-foreground">
                 {t(
                   'home.why.card.flexible.body',
-                  'Join live cohorts or learn on your schedule with recordings and guided exercises.'
+                  'Join live cohorts or learn on your schedule with recordings and guided practical exercises.'
                 )}
               </p>
             </div>
@@ -423,7 +423,7 @@ export default async function Home() {
               <div className="mb-4 flex h-10 w-10 items-center justify-center rounded-full bg-purple-600/10 text-purple-700 mx-auto">
                 <span className="text-lg">🧠</span>
               </div>
-              <h3 className="text-center text-lg font-semibold">{t('home.why.card.feedback.title', 'Mentor feedback')}</h3>
+              <h3 className="text-center text-lg font-semibold">{t('home.why.card.feedback.title', 'Expert Guidance and Personalized Feedback')}</h3>
               <p className="mt-2 text-center text-sm text-muted-foreground">
                 {t('home.why.card.feedback.body', 'Targeted feedback helps you improve faster and stay on track.')}
               </p>
@@ -443,9 +443,9 @@ export default async function Home() {
               <div className="mb-4 flex h-10 w-10 items-center justify-center rounded-full bg-slate-600/10 text-slate-700 mx-auto">
                 <span className="text-lg">🤝</span>
               </div>
-              <h3 className="text-center text-lg font-semibold">{t('home.why.card.community.title', 'Supportive community')}</h3>
+              <h3 className="text-center text-lg font-semibold">{t('home.why.card.community.title', 'Learn and Grow Togtheer')}</h3>
               <p className="mt-2 text-center text-sm text-muted-foreground">
-                {t('home.why.card.community.body', 'Learn with peers, get feedback, and stay motivated with study circles.')}
+                {t('home.why.card.community.body', 'Learn with peers, get feedback, and stay motivated with study groups inside the community.')}
               </p>
             </div>
           </div>
@@ -456,7 +456,7 @@ export default async function Home() {
       <section className="py-16 bg-background w-full px-8">
         <div className="container mx-auto flex max-w-5xl flex-col items-center gap-10 p-8 text-center lg:flex-row lg:items-center lg:text-left">
           <div className="w-full lg:flex-1">
-            <h2 className="text-3xl font-montserrat font-bold mb-4">{t('home.mentors.title', 'Meet the mentors')}</h2>
+            <h2 className="text-3xl font-montserrat font-bold mb-4">{t('home.mentors.title', 'Meet the mentors and grow with them.')}</h2>
             <p className="text-muted-foreground mb-6">
               {t(
                 'home.mentors.p1',
@@ -469,7 +469,7 @@ export default async function Home() {
             <p className="text-muted-foreground mb-6">
               {t(
                 'home.mentors.p3',
-                'Every course includes guided practice, feedback, and learning plans tailored to your goals.'
+                'Every course is designed to help practice consistently, with feedback, and learning plans tailored to your goals.'
               )}
             </p>
           </div>
@@ -503,7 +503,7 @@ export default async function Home() {
               </p>
             </div>
             <Button size="lg" className={`mt-6 ${homeCtaClass}`} asChild>
-              <TransitionLink href="/blog">{t('home.articles.cta', 'View all articles')}</TransitionLink>
+              <TransitionLink href="/blog">{t('home.articles.cta', 'Explore all articles')}</TransitionLink>
             </Button>
           </div>
 
@@ -516,7 +516,7 @@ export default async function Home() {
       <section className="py-16 bg-background">
         <div className="container">
           <div className="text-center mb-12">
-            <h2 className="text-3xl font-montserrat font-bold">{t('home.success.title', 'Learner success stories')}</h2>
+            <h2 className="text-3xl font-montserrat font-bold">{t('home.success.title', 'Student success stories')}</h2>
             <p className="text-muted-foreground mt-2 max-w-xl mx-auto">
               {t(
                 'home.success.subtitle',

@@ -23,11 +23,11 @@ export default function AboutPage() {
           className="max-w-3xl space-y-6"
         >
           <h1 className="text-4xl md:text-6xl font-extrabold leading-tight">
-            Warka Learn — practical learning for modern careers
+            Warka Learn — practical learning for Today's careers
           </h1>  
           <p className="text-muted-foreground text-lg max-w-2xl mx-auto">
-            Warka Learn delivers tech, language, business, and creative courses with live sessions, projects, and
-            a supportive community for learners in Ethiopia and beyond. Our goal is to make real-world
+            Warka Learn delivers tech, language, business, and modern creative courses with live sessions, projects, and
+            a supportive community for learners. Our goal is to make real-world
             training accessible, practical, and flexible for busy schedules.
           </p>
           <div className="mt-8 flex flex-wrap justify-center gap-4">
@@ -67,7 +67,7 @@ export default function AboutPage() {
         >
           <h2 className="text-3xl font-bold mb-4">Our story</h2>
           <p className="text-muted-foreground max-w-2xl mx-auto">
-            Warka Learn started in 2023 with a simple goal: help learners build practical skills with confidence.
+            Warka Learn started in 2023 with a simple goal: help learners build practical skills and use it with confidence.
             We believe progress comes from consistent practice, clear guidance, and a community that keeps
             you motivated. Today we build programs that connect learners with expert instructors and
             real-world projects.
@@ -90,7 +90,7 @@ export default function AboutPage() {
                 <h3 className="text-2xl font-semibold">Our mission</h3>
               </div>   
               <p className="text-muted-foreground">
-                Help learners build real-world skills with clarity and confidence for work, study, and growth.
+                Help learners build real-world skills with clarity and confidence for work, Business, and growth.
                 We focus on practical projects, applied knowledge, and measurable outcomes.
               </p>
             </CardContent>
@@ -176,7 +176,7 @@ export default function AboutPage() {
         >
           <h2 className="text-3xl font-bold mb-4">Our team</h2>
           <p className="text-muted-foreground mb-6">
-            We are a small, dedicated team of instructors, industry mentors, and curriculum designers
+            We are a dedicated team of instructors, industry mentors, and curriculum designers
             committed to making practical learning engaging and effective.
           </p>
           <Link href="/register"><Button>Learn with us</Button></Link>
