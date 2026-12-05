@@ -308,7 +308,7 @@ export default function DashboardPage() {
                 </div>
               ) : liveSchedules.length === 0 ? (
                 <div className="text-center py-6 text-muted-foreground">
-                  {t('dashboard.liveClasses.none', 'No live classes reserved yet')}
+                  {t('dashboard.liveClasses.none', 'No live classes has been reserved yet')}
                 </div>
               ) : (
                 <div className="space-y-4">
@@ -498,7 +498,7 @@ export default function DashboardPage() {
                 <Users className="mr-2 h-5 w-5 text-primary" />
                 {t('nav.community', 'Community')}
               </CardTitle>
-              <CardDescription>{t('dashboard.community.description', 'Connect with peers and mentors')}</CardDescription>
+              <CardDescription>{t('dashboard.community.description', 'Connect with peer learners and mentors')}</CardDescription>
             </CardHeader>
             <CardContent>
               <div className="space-y-3">
@@ -511,7 +511,7 @@ export default function DashboardPage() {
                 <Button variant="outline" className="w-full justify-start" asChild>
                   <TransitionLink href="/mentors">
                     <Users className="mr-2 h-4 w-4" />
-                    {t('dashboard.community.findMentor', 'Find a Mentor')}
+                    {t('dashboard.community.findMentor', 'Find Your Mentor')}
                   </TransitionLink>
                 </Button>
                 <Button variant="outline" className="w-full justify-start" asChild>
