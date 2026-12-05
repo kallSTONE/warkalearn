@@ -78,9 +78,6 @@ export default function LessonPage() {
   // ------------------------------
   // Load course, lesson, downloads
   // ------------------------------
-
-
-
   useEffect(() => {
     if (!slug || !lessonNumber || !user) return
 
@@ -103,7 +100,7 @@ export default function LessonPage() {
         setCourseData(data.courseData)
         setHasCertification(Boolean(data.hasCertification))
         setCurrentLesson(data.currentLesson)
-        setCurrentLessonId(data.currentLesson.id.toString())
+        setCurrentLessonId(String(data.currentLesson.id))
         setDownloads(data.downloads || [])
         setQuiz(data.quiz)
         setQuestions(data.questions || [])
@@ -123,13 +120,13 @@ export default function LessonPage() {
     if (!quizCompleted || !currentLessonId) return
     setCourseData((prev: any) => {
       if (!prev) return prev
-      const target = prev.lessons.find((l: any) => l.id === currentLessonId)
+      const target = prev.lessons.find((l: any) => String(l.id) === String(currentLessonId))
       if (!target) return prev
       if (target.completed && target.progress === 100) return prev
       const updated = {
         ...prev,
         lessons: prev.lessons.map((l: any) =>
-          l.id === currentLessonId ? { ...l, completed: true, progress: 100 } : l
+          String(l.id) === String(currentLessonId) ? { ...l, completed: true, progress: 100 } : l
         ),
       }
       try {
@@ -142,37 +139,44 @@ export default function LessonPage() {
   // ------------------------------
   // Navigation
   // ------------------------------
+  const sortedLessons = courseData?.lessons
+    ? [...courseData.lessons].sort((a: any, b: any) => Number(a.number) - Number(b.number))
+    : []
+
+  const matchedLessonIdx = currentLesson
+    ? sortedLessons.findIndex((l: any) => String(l.id) === String(currentLesson.id))
+    : -1
+
+  const currentLessonIndex =
+    matchedLessonIdx !== -1
+      ? matchedLessonIdx
+      : currentLesson
+        ? sortedLessons.findIndex((l: any) => Number(l.number) === Number(currentLesson.step_order))
+        : -1
+
+  const isFirstLesson = currentLessonIndex <= 0
+  const isLastLesson = currentLessonIndex >= 0 && currentLessonIndex === sortedLessons.length - 1
+
   const handlePrevious = () => {
     if (!courseData || !currentLesson) return
-    const sorted = [...courseData.lessons].sort((a: any, b: any) => a.number - b.number)
-    const idx = sorted.findIndex((l: any) => l.id === currentLesson.id)
-    if (idx > 0) {
-      const prev = sorted[idx - 1]
+    if (currentLessonIndex > 0) {
+      const prev = sortedLessons[currentLessonIndex - 1]
       router.push(`/learn/course/${slug}/lesson/${prev.number}`)
     }
   }
 
   const handleNext = () => {
     if (!courseData || !currentLesson) return
-    const sorted = [...courseData.lessons].sort((a: any, b: any) => a.number - b.number)
-    const idx = sorted.findIndex((l: any) => l.id === currentLesson.id)
-    if (idx < sorted.length - 1) {
-      const next = sorted[idx + 1]
+    if (currentLessonIndex >= 0 && currentLessonIndex < sortedLessons.length - 1) {
+      const next = sortedLessons[currentLessonIndex + 1]
       router.push(`/learn/course/${slug}/lesson/${next.number}`)
       return
     }
 
-    if (hasCertification) {
+    if (isLastLesson && hasCertification) {
       router.push(`/learn/course/${slug}/certification`)
     }
   }
-
-  const isLastLesson = Boolean(
-    courseData &&
-    currentLesson &&
-    [...courseData.lessons].sort((a: any, b: any) => a.number - b.number).findIndex((l: any) => l.id === currentLesson.id) ===
-      courseData.lessons.length - 1
-  )
 
   if (isAuthChecking) return <div className="p-6 text-center">{t('lesson.authChecking', 'Checking authentication...')}</div>
   if (!isAuthorized) return <div className="p-6 text-center">{t('lesson.authChecking', 'Checking authentication...')}</div>
@@ -187,7 +191,7 @@ export default function LessonPage() {
         <div className="flex items-center justify-between">
           <div>
             <h1 className="text-2xl font-bold text-foreground">
-              {slug.charAt(0).toUpperCase() + slug.slice(1)}
+              {courseData.title || slug.charAt(0).toUpperCase() + slug.slice(1)}
             </h1>
             <p className="text-sm text-muted-foreground mt-1">
               {t('lesson.lesson', 'Lesson')} {currentLesson.step_order} {t('common.of', 'of')} {courseData.lessons.length}
@@ -197,14 +201,14 @@ export default function LessonPage() {
       </header>
 
       {/* Main Content */}
-      <div className="flex flex-col md:flex-row flex-1 items:center md:justify-center overflow-scroll md:overflow-hidden">
+      <div className="flex flex-col md:flex-row flex-1 md:justify-center overflow-y-auto md:overflow-hidden">
         {/* Sidebar */}
-        <div className="hidden md:block overflow-hidden">
+        <div className="hidden md:block h-full overflow-hidden">
           <LessonSidebar
             courseData={courseData}
             currentLessonId={currentLessonId}
             onLessonSelect={(id) => {
-              const lesson = courseData.lessons.find((l: any) => l.id === id)
+              const lesson = courseData.lessons.find((l: any) => String(l.id) === String(id))
               if (lesson) router.push(`/learn/course/${slug}/lesson/${lesson.number}`)
             }}
             hasCertification={hasCertification}
@@ -213,16 +217,18 @@ export default function LessonPage() {
         </div>
 
         {/* Lesson Content */}
-        <div className="flex-1 min-h-screen overflow-scroll">
+        <div className="flex-1 h-full overflow-y-auto">
           <LessonContent
+            key={currentLessonId}
             lessonNumber={currentLesson.step_order.toString()}
             lessonTitle={currentLesson.title}
             videoUrl={currentLesson.videoUrl}
             summary={currentLesson.summary}
             hasResources={downloads.length > 0}
-            topics={currentLesson.topics}
+            topics={normalizeTopics(currentLesson.topics)}
             onPrevious={handlePrevious}
             onNext={handleNext}
+            isFirstLesson={isFirstLesson}
             isLastLesson={isLastLesson}
             hasCertification={hasCertification}
             courseId={courseData.courseId}
@@ -233,7 +239,6 @@ export default function LessonPage() {
             user={user}
             currentLessonId={currentLessonId}
             downloads={downloads}
-
           />
         </div>
 

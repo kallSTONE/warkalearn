@@ -17,6 +17,7 @@ interface LessonContentProps {
   hasResources: boolean
   onPrevious: () => void
   onNext: () => void
+  isFirstLesson?: boolean
   isLastLesson?: boolean
   hasCertification?: boolean
   courseId: string
@@ -46,6 +47,7 @@ export function LessonContent({
   topics,
   onPrevious,
   onNext,
+  isFirstLesson = false,
   isLastLesson = false,
   hasCertification = false,
   courseId,
@@ -182,7 +184,7 @@ export function LessonContent({
               <h3 className="text-xl font-semibold text-foreground mb-4">{t('lessonContent.topicsCovered', 'Topics Covered')}</h3>
               <div className="flex flex-col gap-4">
               {(Array.isArray(topics) ? topics : []).map((topic, idx) => (
-                  <div key={topic.title} className="border rounded-md p-4 bg-card">
+                  <div key={`${topic.title}-${idx}`} className="border rounded-md p-4 bg-card">
                     <h4 className="text-md font-medium text-foreground">{topic.title}</h4>
                     <p className="text-sm text-muted-foreground mt-1">{topic.description}</p>
                   </div>
@@ -228,14 +230,21 @@ export function LessonContent({
 
           {/* Navigation */}
           <div className="flex gap-3 pt-4 border-t border-border">
-            <Button variant="outline" onClick={onPrevious} className="gap-2 bg-transparent">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={onPrevious}
+              disabled={isFirstLesson}
+              className="gap-2 bg-transparent"
+            >
               <ChevronLeft className="w-4 h-4" />
               {t('common.previous', 'Previous')}
             </Button>
             <Button
+              type="button"
               variant="outline"
               onClick={onNext}
-              disabled={quiz?.is_required && !quizCompleted}
+              disabled={Boolean((quiz?.is_required && !quizCompleted) || (isLastLesson && !hasCertification))}
               className="gap-2 bg-transparent"
             >
               {nextButtonLabel}

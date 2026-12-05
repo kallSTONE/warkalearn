@@ -1,10 +1,10 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { Card } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from "@/components/ui/accordion"
-import { Award, CheckCircle2, Circle, PanelLeftClose, PanelLeftOpen } from "lucide-react"
+import { Award, CheckCircle2, Circle, PanelLeftClose, PanelLeftOpen, PlayCircle } from "lucide-react"
 import { Progress } from "@/components/ui/progress"
 import { ScrollArea, ScrollAreaViewport } from "@/components/ui/scroll-area"
 import { useLanguage } from "@/components/providers/language-provider"
@@ -22,7 +22,7 @@ interface Lesson {
   title: string
   completed: boolean
   progress: number
-  topics?: Topic[]  // <- change this
+  topics?: Topic[]
 }
 
 interface CourseLessons {
@@ -47,8 +47,26 @@ export function LessonSidebar({
 }: LessonSidebarProps) {
   const { locale } = useLanguage()
   const t = (key: string, fallback?: string) => translate(locale, key, fallback)
-  const [expandedItems, setExpandedItems] = useState<string[]>(["0"])
+  const activeLessonIndex = courseData.lessons.findIndex(
+    (l) => String(l.id) === String(currentLessonId)
+  )
+  const [expandedItems, setExpandedItems] = useState<string[]>(
+    activeLessonIndex >= 0 ? [activeLessonIndex.toString()] : ["0"]
+  )
   const [isOpen, setIsOpen] = useState(true)
+  const activeItemRef = useRef<HTMLDivElement | null>(null)
+
+  useEffect(() => {
+    if (activeLessonIndex < 0) return
+    const activeKey = activeLessonIndex.toString()
+    setExpandedItems((prev) => (prev.includes(activeKey) ? prev : [...prev, activeKey]))
+  }, [activeLessonIndex, currentLessonId])
+
+  useEffect(() => {
+    if (isOpen && activeItemRef.current) {
+      activeItemRef.current.scrollIntoView({ block: "nearest", behavior: "smooth" })
+    }
+  }, [currentLessonId, isOpen])
 
   return (
     <Card
@@ -59,7 +77,7 @@ export function LessonSidebar({
         {isOpen ? (
           <div>
             <h3 className="font-semibold text-primary text-sm">{t('lessonSidebar.title', 'Course Lessons')}</h3>
-            <p className="inline text-muted-foreground/30 text-sm w-full text-center">{t('lessonSidebar.doubleClick', 'double click to open')}</p>
+            <p className="inline text-muted-foreground/60 text-xs w-full text-center">{t('lessonSidebar.doubleClick', 'double click to open')}</p>
           </div>
         ) : (
           <span className="sr-only">{t('lessonSidebar.title', 'Course Lessons')}</span>
@@ -85,52 +103,95 @@ export function LessonSidebar({
               onValueChange={setExpandedItems}
               className="p-0"
             >
-              {courseData.lessons.map((lesson, index) => (
-                <AccordionItem
-                  key={lesson.id}
-                  value={index.toString()}
-                  className="border-b last:border-b-0 px-4"
-                >
-                  <AccordionTrigger
-                    className="hover:no-underline py-3 px-0 [&[data-state=open]>svg]:rotate-180"
-                    onDoubleClick={() => onLessonSelect(lesson.id)}
+              {courseData.lessons.map((lesson, index) => {
+                const isCurrent = String(lesson.id) === String(currentLessonId)
+
+                return (
+                  <AccordionItem
+                    key={lesson.id}
+                    ref={isCurrent ? activeItemRef : undefined}
+                    value={index.toString()}
+                    aria-current={isCurrent ? "page" : undefined}
+                    className={`border-b last:border-b-0 px-4 border-l-4 transition-colors ${
+                      isCurrent
+                        ? "border-l-primary bg-primary/10 dark:bg-primary/15"
+                        : "border-l-transparent hover:bg-muted/40"
+                    }`}
                   >
-                    <div className="flex items-start gap-3 flex-1 text-left">
-                      <div className="flex-1 min-w-0">
-                        <div className="text-sm font-medium text-foreground">
-                          {lesson.number}. {lesson.title}
-                        </div>
-                        <div className="mt-1.5 flex items-center gap-2">
-                          {lesson.completed ? (
-                            <CheckCircle2 className="w-4 h-4 text-green-900 flex-shrink-0" />
-                          ) : (
-                            <>
+                    <AccordionTrigger
+                      className="hover:no-underline py-3 px-0 [&[data-state=open]>svg]:rotate-180"
+                      onDoubleClick={() => onLessonSelect(lesson.id)}
+                    >
+                      <div className="flex items-start gap-3 flex-1 text-left pr-2">
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center justify-between gap-2">
+                            <span
+                              className={`text-sm leading-snug ${
+                                isCurrent
+                                  ? "font-semibold text-primary"
+                                  : "font-medium text-foreground"
+                              }`}
+                            >
+                              {lesson.number}. {lesson.title}
+                            </span>
+                            {isCurrent && (
+                              <span className="shrink-0 rounded-full bg-primary px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-primary-foreground">
+                                {t('lessonSidebar.current', 'Current')}
+                              </span>
+                            )}
+                          </div>
+                          <div className="mt-1.5 flex items-center gap-2">
+                            {lesson.completed ? (
+                              <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 flex-shrink-0" />
+                            ) : isCurrent ? (
+                              <PlayCircle className="w-4 h-4 text-primary flex-shrink-0" />
+                            ) : (
                               <Circle className="w-4 h-4 text-muted-foreground flex-shrink-0" />
-                              <Progress value={lesson.progress} className="h-1 flex-1 max-w-xs" />
-                            </>
-                          )}
+                            )}
+                            {!lesson.completed && (
+                              <Progress
+                                value={isCurrent ? Math.max(lesson.progress, 5) : lesson.progress}
+                                className="h-1 flex-1 max-w-xs"
+                              />
+                            )}
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  </AccordionTrigger>
+                    </AccordionTrigger>
 
-                  <AccordionContent className="px-0 pb-2 text-sm text-muted-foreground">
-                    <ul className="space-y-1.5">
-                    {(lesson.topics ?? []).map((topic, idx) => (
-                        <li key={idx} className="flex gap-2 ml-6">
-                          <span className="text-primary">•</span>
-                          <span>{topic.title}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </AccordionContent>
-                </AccordionItem>
-              ))}
+                    <AccordionContent className="px-0 pb-3 text-sm text-muted-foreground">
+                      {(lesson.topics ?? []).length > 0 && (
+                        <ul className="space-y-1.5">
+                          {(lesson.topics ?? []).map((topic, idx) => (
+                            <li key={idx} className="flex gap-2 ml-6">
+                              <span className="text-primary">•</span>
+                              <span>{topic.title}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                      {!isCurrent && (
+                        <div className="mt-2 ml-6">
+                          <Button
+                            type="button"
+                            variant="link"
+                            size="sm"
+                            className="h-auto p-0 text-xs font-medium text-primary"
+                            onClick={() => onLessonSelect(lesson.id)}
+                          >
+                            {t('lessonSidebar.openLesson', 'Open lesson')} →
+                          </Button>
+                        </div>
+                      )}
+                    </AccordionContent>
+                  </AccordionItem>
+                )
+              })}
 
               {hasCertification && (
                 <AccordionItem
                   value="certification"
-                  className="border-b last:border-b-0 px-4"
+                  className="border-b last:border-b-0 px-4 border-l-4 border-l-transparent hover:bg-muted/40"
                 >
                   <AccordionTrigger
                     className="hover:no-underline py-3 px-0"

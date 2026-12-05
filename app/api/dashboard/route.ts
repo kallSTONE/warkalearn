@@ -103,7 +103,7 @@ export async function GET(request: Request) {
             const firstLesson = courseLessons[0]
             const nextLesson = courseLessons.find((l) => !completedLessonIds.has(l.id)) || firstLesson
 
-            const firstLessonId = nextLesson?.id || firstLesson?.id || null
+            const firstLessonId = nextLesson?.stepOrder ?? firstLesson?.stepOrder ?? (courseLessons.length > 0 ? 1 : null)
             const nextLessonTitle = nextLesson?.title || firstLesson?.title || null
             const enrolledAtIso = enrollment.enrolledAt ? new Date(enrollment.enrolledAt).toISOString() : ''
 

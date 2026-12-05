@@ -14,6 +14,33 @@ import { authenticateRequest } from '@/lib/server/api-auth'
 
 export const dynamic = 'force-dynamic'
 
+function normalizeLessonTopics(topics: any): { title: string; description: string }[] {
+    if (!topics) return []
+    if (Array.isArray(topics)) {
+        return topics
+            .map((item) => {
+                if (typeof item === 'string') return { title: item, description: '' }
+                if (item && typeof item === 'object') {
+                    if (typeof item.title === 'string') {
+                        return { title: item.title, description: String(item.description ?? '') }
+                    }
+                    if (typeof item.key === 'string') {
+                        return { title: item.key, description: String(item.value ?? '') }
+                    }
+                }
+                return null
+            })
+            .filter((item): item is { title: string; description: string } => Boolean(item))
+    }
+    if (typeof topics === 'object') {
+        return Object.entries(topics).map(([title, description]) => ({
+            title,
+            description: String(description ?? ''),
+        }))
+    }
+    return []
+}
+
 export async function GET(
     request: Request,
     { params }: { params: { slug: string; lesson_number: string } }
@@ -37,7 +64,7 @@ export async function GET(
             where: eq(courses.slug, slug),
             with: {
                 lessons: {
-                    orderBy: (l, { asc }) => [asc(l.stepOrder)],
+                    orderBy: (l, { asc }) => [asc(l.stepOrder), asc(l.id)],
                 },
             },
         })
@@ -47,7 +74,30 @@ export async function GET(
         }
 
         const allLessons = course.lessons || []
-        const currentLesson = allLessons.find((l) => l.stepOrder === stepOrder)
+        const seenStepOrders = new Set(
+            allLessons
+                .map((l) => l.stepOrder)
+                .filter((n): n is number => typeof n === 'number' && n > 0)
+        )
+        const hasDistinctStepOrders = seenStepOrders.size === allLessons.length
+
+        const lessonNumberFor = (lesson: (typeof allLessons)[number], idx: number) =>
+            hasDistinctStepOrders ? (lesson.stepOrder ?? idx + 1) : idx + 1
+
+        const currentLessonIdx = hasDistinctStepOrders
+            ? allLessons.findIndex((l) => l.stepOrder === stepOrder)
+            : stepOrder >= 1 && stepOrder <= allLessons.length
+                ? stepOrder - 1
+                : -1
+
+        const resolvedIndex =
+            currentLessonIdx !== -1
+                ? currentLessonIdx
+                : stepOrder >= 1 && stepOrder <= allLessons.length
+                    ? stepOrder - 1
+                    : -1
+
+        const currentLesson = resolvedIndex >= 0 ? allLessons[resolvedIndex] : undefined
 
         if (!currentLesson) {
             return NextResponse.json({ error: 'Lesson not found' }, { status: 404 })
@@ -99,28 +149,31 @@ export async function GET(
             quizCompleted = completedSet.has(currentLesson.id)
         }
 
+        const currentLessonNumber = lessonNumberFor(currentLesson, resolvedIndex)
+
         const formattedCourse = {
             id: course.id,
             title: course.title,
             slug: course.slug,
             courseId: course.id,
-            lessons: allLessons.map((l) => ({
+            lessons: allLessons.map((l, idx) => ({
                 id: String(l.id),
                 title: l.title,
-                number: l.stepOrder,
+                number: lessonNumberFor(l, idx),
                 completed: completedSet.has(l.id),
                 progress: completedSet.has(l.id) ? 100 : 0,
+                topics: normalizeLessonTopics(l.topics),
             })),
         }
 
         const formattedLesson = {
-            id: currentLesson.id,
+            id: String(currentLesson.id),
             title: currentLesson.title,
             description: currentLesson.description || '',
             summary: currentLesson.description || '',
             videoUrl: currentLesson.videoUrl || '',
-            step_order: currentLesson.stepOrder,
-            topics: currentLesson.topics || {},
+            step_order: currentLessonNumber,
+            topics: normalizeLessonTopics(currentLesson.topics),
         }
 
         return NextResponse.json({
