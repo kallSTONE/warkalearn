@@ -308,7 +308,7 @@ export default function DashboardPage() {
                 </div>
               ) : liveSchedules.length === 0 ? (
                 <div className="text-center py-6 text-muted-foreground">
-                  {t('dashboard.liveClasses.none', 'No live classes reserved yet')}
+                  {t('dashboard.liveClasses.none', 'No live classes has been reserved yet')}
                 </div>
               ) : (
                 <div className="space-y-4">
