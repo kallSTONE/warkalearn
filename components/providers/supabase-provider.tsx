@@ -86,6 +86,7 @@ export function SupabaseProvider({
     if (!user) {
       if (typeof window !== 'undefined') {
         localStorage.removeItem('theme')
+        localStorage.removeItem('warka-user-theme')
       }
       setTheme('light')
       return
@@ -221,6 +222,7 @@ export function SupabaseProvider({
       setUser(null)
       if (typeof window !== 'undefined') {
         localStorage.removeItem('theme')
+        localStorage.removeItem('warka-user-theme')
       }
       setTheme('light')
 

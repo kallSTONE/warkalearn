@@ -131,7 +131,7 @@ export default async function RootLayout({
     DEFAULT_LOCALE;
 
   return (
-    <html lang={initialLocale} suppressHydrationWarning>
+    <html lang={initialLocale} className="light" style={{ colorScheme: 'light' }} suppressHydrationWarning>
       <body className={`${inter.variable} ${montserrat.variable} font-sans min-h-screen flex flex-col`}>
         <script
           type="application/ld+json"
@@ -139,6 +139,7 @@ export default async function RootLayout({
         />
         <ThemeProvider
           attribute="class"
+          storageKey="warka-user-theme"
           defaultTheme="light"
           enableSystem={false}
           themes={['light', 'dark', 'darkred', 'corporate', 'sunrise', 'ocean']}
