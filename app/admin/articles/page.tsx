@@ -5,6 +5,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Search, Plus, Eye, Edit2, Trash2, Calendar, User } from "lucide-react"
+import { ConfirmActionDialog } from "@/components/admin/confirm-action-dialog"
 
 interface Article {
   id: number
@@ -81,6 +82,7 @@ export default function ArticlesPage() {
   const [searchTerm, setSearchTerm] = useState("")
   const [filterStatus, setFilterStatus] = useState<"all" | "published" | "draft" | "scheduled">("all")
   const [currentPage, setCurrentPage] = useState(1)
+  const [articleToDelete, setArticleToDelete] = useState<Article | null>(null)
   const itemsPerPage = 10
 
   const filteredArticles = useMemo(() => {
@@ -154,8 +156,10 @@ export default function ArticlesPage() {
     }
   }, [currentPage, totalPages])
 
-  const handleDelete = (id: number) => {
-    setArticles(articles.filter((article) => article.id !== id))
+  const confirmDeleteArticle = () => {
+    if (!articleToDelete) return
+    setArticles(articles.filter((article) => article.id !== articleToDelete.id))
+    setArticleToDelete(null)
   }
 
   const getStatusColor = (status: string) => {
@@ -312,7 +316,7 @@ export default function ArticlesPage() {
                     variant="outline"
                     size="sm"
                     className="text-destructive hover:text-destructive"
-                    onClick={() => handleDelete(article.id)}
+                    onClick={() => setArticleToDelete(article)}
                   >
                     <Trash2 size={16} className="mr-1" />
                     Delete
@@ -390,7 +394,7 @@ export default function ArticlesPage() {
                           variant="ghost"
                           size="sm"
                           className="gap-1 text-destructive hover:text-destructive"
-                          onClick={() => handleDelete(article.id)}
+                          onClick={() => setArticleToDelete(article)}
                         >
                           <Trash2 size={16} />
                         </Button>
@@ -404,6 +408,22 @@ export default function ArticlesPage() {
           {renderPagination()}
         </CardContent>
       </Card>
+
+      <ConfirmActionDialog
+        open={Boolean(articleToDelete)}
+        onOpenChange={(open) => {
+          if (!open) setArticleToDelete(null)
+        }}
+        title="Delete article?"
+        description={
+          articleToDelete
+            ? `Are you sure you want to delete "${articleToDelete.title}"?`
+            : "Are you sure you want to delete this article?"
+        }
+        warningText="This action cannot be undone."
+        confirmLabel="Delete Article"
+        onConfirm={confirmDeleteArticle}
+      />
     </div>
   )
 }

@@ -8,6 +8,7 @@ import {
     quizQuestions,
     lessonQuizCompletions,
     certificationSettings,
+    certificationQuestions,
 } from '@/db/schema'
 import { and, desc, eq, inArray } from 'drizzle-orm'
 import { authenticateRequest } from '@/lib/server/api-auth'
@@ -118,11 +119,23 @@ export async function GET(
 
         const completedSet = new Set(completions.map((c) => c.lessonId))
 
-        // 3. Check certification setting
+        // 3. Check certification setting and active questions
         const certSetting = await db.query.certificationSettings.findFirst({
             where: eq(certificationSettings.courseId, course.id),
             columns: { enabled: true },
         })
+
+        const activeCertQuestion = certSetting?.enabled
+            ? await db.query.certificationQuestions.findFirst({
+                where: and(
+                    eq(certificationQuestions.courseId, course.id),
+                    eq(certificationQuestions.active, true)
+                ),
+                columns: { id: true },
+            })
+            : null
+
+        const hasCertification = Boolean(certSetting?.enabled && activeCertQuestion)
 
         // 4. Fetch downloads for current lesson
         const downloads = await db.query.lessonDownloads.findMany({
@@ -183,7 +196,7 @@ export async function GET(
             quiz: quiz ? { id: quiz.id, is_required: quiz.isRequired } : null,
             questions,
             quizCompleted,
-            hasCertification: Boolean(certSetting?.enabled),
+            hasCertification,
         })
     } catch (err: any) {
         console.error('Fetch lesson data error:', err)

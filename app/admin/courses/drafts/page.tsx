@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { useToast } from "@/hooks/use-toast"
 import { useSupabase } from "@/components/providers/supabase-provider"
+import { ConfirmActionDialog } from "@/components/admin/confirm-action-dialog"
 
 type DraftRow = {
     id: string
@@ -18,6 +19,7 @@ export default function DraftsPage() {
     const [rows, setRows] = useState<DraftRow[]>([])
     const [busy, setBusy] = useState(false)
     const [currentPage, setCurrentPage] = useState(1)
+    const [confirmClearMode, setConfirmClearMode] = useState<'mine' | 'all' | null>(null)
     const itemsPerPage = 10
 
     const totalPages = Math.max(1, Math.ceil(rows.length / itemsPerPage))
@@ -61,6 +63,7 @@ export default function DraftsPage() {
             const json = await res.json()
             if (!res.ok) throw new Error(json.error || 'Failed to clear drafts')
             toast({ title: "All drafts cleared" })
+            setConfirmClearMode(null)
             loadDrafts()
         } catch (e: any) {
             toast({ title: "Error", description: e?.message ?? "Failed to clear drafts" })
@@ -77,6 +80,7 @@ export default function DraftsPage() {
             const json = await res.json()
             if (!res.ok) throw new Error(json.error || 'Failed to clear draft')
             toast({ title: "Your draft cleared" })
+            setConfirmClearMode(null)
             loadDrafts()
         } catch (e: any) {
             toast({ title: "Error", description: e?.message ?? "Failed to clear your draft" })
@@ -96,8 +100,8 @@ export default function DraftsPage() {
                         </div>
                         <div className="flex flex-wrap gap-2 w-full sm:w-auto">
                             <Button className="w-full sm:w-auto" variant="outline" onClick={loadDrafts} disabled={busy}>Refresh</Button>
-                            <Button className="w-full sm:w-auto" variant="ghost" onClick={clearMine} disabled={busy || !user}>Clear Mine</Button>
-                            <Button className="w-full sm:w-auto" variant="destructive" onClick={clearAll} disabled={busy || !user}>Clear All</Button>
+                            <Button className="w-full sm:w-auto" variant="ghost" onClick={() => setConfirmClearMode('mine')} disabled={busy || !user}>Clear Mine</Button>
+                            <Button className="w-full sm:w-auto" variant="destructive" onClick={() => setConfirmClearMode('all')} disabled={busy || !user}>Clear All</Button>
                         </div>
                     </div>
                 </CardHeader>
@@ -157,6 +161,23 @@ export default function DraftsPage() {
                     )}
                 </CardContent>
             </Card>
+
+            <ConfirmActionDialog
+                open={Boolean(confirmClearMode)}
+                onOpenChange={(open) => {
+                    if (!open) setConfirmClearMode(null)
+                }}
+                title={confirmClearMode === 'all' ? 'Clear all course drafts?' : 'Clear your saved draft?'}
+                description={
+                    confirmClearMode === 'all'
+                        ? 'This will permanently delete ALL autosaved course drafts across every admin account.'
+                        : 'This will permanently delete your autosaved course draft.'
+                }
+                warningText="This action cannot be undone."
+                confirmLabel={confirmClearMode === 'all' ? 'Clear All Drafts' : 'Clear My Draft'}
+                loading={busy}
+                onConfirm={() => (confirmClearMode === 'all' ? clearAll() : clearMine())}
+            />
         </div>
     )
 }

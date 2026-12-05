@@ -102,7 +102,12 @@ export default function CourseCertificationPage() {
     load()
   }, [slug, user])
 
-  const unlocked = useMemo(() => (course ? isCertificationUnlocked(course.lessons) : false), [course])
+  const courseLessons = useMemo(() => course?.lessons ?? [], [course])
+  const completedLessonsCount = courseLessons.filter((lesson) => lesson.completed).length
+  const courseProgressPercent = courseLessons.length > 0
+    ? Math.round((completedLessonsCount / courseLessons.length) * 100)
+    : 0
+  const unlocked = useMemo(() => (course ? isCertificationUnlocked(courseLessons) : false), [course, courseLessons])
   const activeAttemptBlocked = useMemo(() => {
     if (!attempt?.next_retry_at) return false
     const retryAt = new Date(attempt.next_retry_at).getTime()
@@ -257,9 +262,11 @@ export default function CourseCertificationPage() {
             <CardTitle className="text-sm font-medium text-muted-foreground">{t('cert.progress.title', 'Course progress')}</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{Math.round((course.lessons.filter((lesson) => lesson.completed).length / course.lessons.length) * 100)}%</div>
-            <Progress className="mt-3 h-2" value={(course.lessons.filter((lesson) => lesson.completed).length / course.lessons.length) * 100} />
-            <p className="mt-2 text-xs text-muted-foreground">{course.lessons.filter((lesson) => lesson.completed).length} {t('common.of', 'of')} {course.lessons.length} {t('cert.progress.lessonsComplete', 'lessons complete')}</p>
+            <div className="text-2xl font-bold">{courseProgressPercent}%</div>
+            <Progress className="mt-3 h-2" value={courseProgressPercent} />
+            <p className="mt-2 text-xs text-muted-foreground">{completedLessonsCount} {t('common.of', 'of')} {courseLessons.length} {t('cert.progress.lessonsComplete', 'lessons complete')}</p>
+
+
           </CardContent>
         </Card>
 

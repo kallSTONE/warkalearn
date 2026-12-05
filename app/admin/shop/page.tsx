@@ -6,6 +6,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { formatEthiopianBirr } from '@/lib/shop'
+import { ConfirmActionDialog } from '@/components/admin/confirm-action-dialog'
+import { useToast } from '@/hooks/use-toast'
 
 type ProductRow = {
   id: string
@@ -27,11 +29,13 @@ async function getAuthHeaders() {
 }
 
 export default function AdminShopProductsPage() {
+  const { toast } = useToast()
   const [products, setProducts] = useState<ProductRow[]>([])
   const [query, setQuery] = useState('')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [deletingId, setDeletingId] = useState<string | null>(null)
+  const [productToDelete, setProductToDelete] = useState<ProductRow | null>(null)
 
   const filteredProducts = useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -71,10 +75,9 @@ export default function AdminShopProductsPage() {
     loadProducts()
   }, [])
 
-  const deleteProduct = async (id: string) => {
-    const ok = window.confirm('Delete this product? This action cannot be undone.')
-    if (!ok) return
-
+  const confirmDeleteProduct = async () => {
+    if (!productToDelete) return
+    const id = productToDelete.id
     setDeletingId(id)
     try {
       const headers = await getAuthHeaders()
@@ -89,8 +92,14 @@ export default function AdminShopProductsPage() {
       }
 
       setProducts((previous) => previous.filter((product) => product.id !== id))
+      toast({ title: 'Product deleted', description: `${productToDelete.name} has been removed.` })
+      setProductToDelete(null)
     } catch (err: any) {
-      alert(err?.message ?? 'Unable to delete product.')
+      toast({
+        title: 'Delete failed',
+        description: err?.message ?? 'Unable to delete product.',
+        variant: 'destructive',
+      })
     } finally {
       setDeletingId(null)
     }
@@ -147,7 +156,7 @@ export default function AdminShopProductsPage() {
                     <Button
                       size="sm"
                       variant="destructive"
-                      onClick={() => deleteProduct(product.id)}
+                      onClick={() => setProductToDelete(product)}
                       disabled={deletingId === product.id}
                     >
                       {deletingId === product.id ? 'Deleting...' : 'Delete'}
@@ -170,6 +179,23 @@ export default function AdminShopProductsPage() {
           </div>
         </CardContent>
       </Card>
+
+      <ConfirmActionDialog
+        open={Boolean(productToDelete)}
+        onOpenChange={(open) => {
+          if (!open) setProductToDelete(null)
+        }}
+        title="Delete shop product?"
+        description={
+          productToDelete
+            ? `Are you sure you want to permanently delete "${productToDelete.name}" from the shop catalog?`
+            : 'Are you sure you want to delete this product?'
+        }
+        warningText="This action cannot be undone."
+        confirmLabel="Delete Product"
+        loading={Boolean(deletingId)}
+        onConfirm={confirmDeleteProduct}
+      />
     </div>
   )
 }

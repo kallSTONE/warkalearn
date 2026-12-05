@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react'
 import TransitionLink from '@/components/transition-link'
 import { usePathname } from 'next/navigation'
 import { cn } from '@/lib/utils'
-import { Button } from '@/components/ui/button'
+import { Button, buttonVariants } from '@/components/ui/button'
 import Image from 'next/image'
 import {
   GraduationCap, BookOpen, Users, ShoppingBag,
@@ -120,38 +120,85 @@ export default function Header() {
   }, [])
 
   useEffect(() => {
+    let active = true
+
     const loadCartCount = async () => {
       if (!user) {
-        setCartCount(0)
+        if (active) setCartCount(0)
         return
       }
 
       try {
         const res = await fetch('/api/shop/cart', { cache: 'no-store' })
         if (!res.ok) {
-          setCartCount(0)
           return
         }
         const json = await res.json()
         const cartItems = (json?.data as any[]) || []
-        const count = cartItems.reduce((sum: number, item: any) => sum + (item.quantity ?? 1), 0)
-        setCartCount(count)
-      } catch (err) {
-        setCartCount(0)
+        const count = cartItems.reduce((sum: number, item: any) => sum + Number(item.quantity ?? 1), 0)
+        if (active) setCartCount(count)
+      } catch {
+        // Keep previous count on transient errors
       }
     }
 
     void loadCartCount()
 
-    const onCartUpdate = () => {
+    const onCartUpdate = (event: Event) => {
+      const custom = event as CustomEvent<{ count?: number }>
+      if (typeof custom?.detail?.count === 'number') {
+        setCartCount(custom.detail.count)
+      }
       void loadCartCount()
     }
 
-    window.addEventListener('cart-updated', onCartUpdate)
-    return () => {
-      window.removeEventListener('cart-updated', onCartUpdate)
+    const onFocus = () => {
+      void loadCartCount()
     }
-  }, [user])
+
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        void loadCartCount()
+      }
+    }
+
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === 'creatoredu_shop_sync') {
+        void loadCartCount()
+      }
+    }
+
+    window.addEventListener('cart-updated', onCartUpdate)
+    window.addEventListener('focus', onFocus)
+    document.addEventListener('visibilitychange', onVisibilityChange)
+    window.addEventListener('storage', onStorage)
+
+    let channel: BroadcastChannel | null = null
+    try {
+      if (typeof BroadcastChannel !== 'undefined') {
+        channel = new BroadcastChannel('creatoredu-shop-sync')
+        channel.onmessage = (msg) => {
+          if (msg?.data?.type === 'cart-updated') {
+            if (typeof msg.data.count === 'number') {
+              setCartCount(msg.data.count)
+            }
+            void loadCartCount()
+          }
+        }
+      }
+    } catch {
+      // Ignore BroadcastChannel errors
+    }
+
+    return () => {
+      active = false
+      window.removeEventListener('cart-updated', onCartUpdate)
+      window.removeEventListener('focus', onFocus)
+      document.removeEventListener('visibilitychange', onVisibilityChange)
+      window.removeEventListener('storage', onStorage)
+      channel?.close()
+    }
+  }, [user, pathname])
 
   return (
     <header className={cn(
@@ -198,16 +245,18 @@ export default function Header() {
 
         <div className="hidden lg:flex lg:flex-1 lg:justify-end lg:gap-4 items-center">
           {(user?.user_metadata?.role === 'student') ? (
-            <Button variant="ghost" size="icon" asChild className="relative" aria-label="Open orders">
-              <TransitionLink href="/dashboard/orders" target="_blank" rel="noopener noreferrer">
-                <ShoppingCart className="h-5 w-5" />
-                {cartCount > 0 ? (
-                  <span className="absolute -right-1 -top-1 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold text-primary-foreground">
-                    {cartCount}
-                  </span>
-                ) : null}
-              </TransitionLink>
-            </Button>
+            <TransitionLink
+              href="/dashboard/orders"
+              aria-label="Open orders"
+              className={cn(buttonVariants({ variant: 'ghost', size: 'icon' }), 'relative')}
+            >
+              <ShoppingCart className="h-5 w-5" />
+              {cartCount > 0 ? (
+                <span className="absolute -right-1 -top-1 z-10 inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold leading-none text-primary-foreground">
+                  {cartCount}
+                </span>
+              ) : null}
+            </TransitionLink>
           ) : null}
 
           <DropdownMenu>
@@ -292,16 +341,19 @@ export default function Header() {
                 <div className="py-6 space-y-4 flex flex-row items-center justify-between">
                   <div className="flex items-center gap-2">
                     {(user?.user_metadata?.role === 'student') ? (
-                      <Button variant="ghost" size="icon" asChild className="relative" aria-label="Open orders">
-                        <TransitionLink href="/dashboard/orders" target="_blank" rel="noopener noreferrer">
-                          <ShoppingCart className="h-5 w-5" />
-                          {cartCount > 0 ? (
-                            <span className="absolute -right-1 -top-1 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold text-primary-foreground">
-                              {cartCount}
-                            </span>
-                          ) : null}
-                        </TransitionLink>
-                      </Button>
+                      <TransitionLink
+                        href="/dashboard/orders"
+                        aria-label="Open orders"
+                        onClick={() => setMobileMenuOpen(false)}
+                        className={cn(buttonVariants({ variant: 'ghost', size: 'icon' }), 'relative')}
+                      >
+                        <ShoppingCart className="h-5 w-5" />
+                        {cartCount > 0 ? (
+                          <span className="absolute -right-1 -top-1 z-10 inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold leading-none text-primary-foreground">
+                            {cartCount}
+                          </span>
+                        ) : null}
+                      </TransitionLink>
                     ) : null}
 
                     <DropdownMenu>

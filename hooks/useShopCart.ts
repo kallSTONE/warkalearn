@@ -9,14 +9,39 @@ type UseShopCartArgs = {
   userId?: string
 }
 
+function broadcastShopSync(type: 'cart-updated' | 'orders-updated', count?: number) {
+  if (typeof window === 'undefined') return
+
+  window.dispatchEvent(new CustomEvent(type, { detail: { count } }))
+
+  try {
+    if (typeof BroadcastChannel !== 'undefined') {
+      const channel = new BroadcastChannel('creatoredu-shop-sync')
+      channel.postMessage({ type, count, timestamp: Date.now() })
+      channel.close()
+    }
+  } catch {
+    // Ignore BroadcastChannel errors in restricted contexts
+  }
+
+  try {
+    window.localStorage.setItem(
+      'creatoredu_shop_sync',
+      JSON.stringify({ type, count, timestamp: Date.now() })
+    )
+  } catch {
+    // Ignore storage errors
+  }
+}
+
 export function useShopCart({ userId }: UseShopCartArgs = {}) {
   const [items, setItems] = useState<ShopCartItem[]>([])
   const [loading, setLoading] = useState(false)
 
-  const refreshCart = useCallback(async () => {
+  const refreshCart = useCallback(async (): Promise<number> => {
     if (!userId) {
       setItems([])
-      return
+      return 0
     }
 
     setLoading(true)
@@ -24,13 +49,16 @@ export function useShopCart({ userId }: UseShopCartArgs = {}) {
       const res = await fetch('/api/shop/cart', { cache: 'no-store' })
       if (!res.ok) {
         setItems([])
-        return
+        return 0
       }
       const json = await res.json()
-      setItems((json?.data as ShopCartItem[]) || [])
+      const nextItems = (json?.data as ShopCartItem[]) || []
+      setItems(nextItems)
+      return nextItems.reduce((sum, item) => sum + Number(item.quantity ?? 1), 0)
     } catch (err) {
       console.error('Failed to load cart:', err)
       setItems([])
+      return 0
     } finally {
       setLoading(false)
     }
@@ -39,12 +67,6 @@ export function useShopCart({ userId }: UseShopCartArgs = {}) {
   useEffect(() => {
     void refreshCart()
   }, [refreshCart])
-
-  const notifyCartChange = () => {
-    if (typeof window !== 'undefined') {
-      window.dispatchEvent(new CustomEvent('cart-updated'))
-    }
-  }
 
   const addItem = useCallback(
     async (productId: string, quantity = 1) => {
@@ -63,8 +85,8 @@ export function useShopCart({ userId }: UseShopCartArgs = {}) {
         throw new Error(json?.error || 'Failed to add item to cart.')
       }
 
-      await refreshCart()
-      notifyCartChange()
+      const count = await refreshCart()
+      broadcastShopSync('cart-updated', count)
     },
     [refreshCart, userId]
   )
@@ -86,8 +108,8 @@ export function useShopCart({ userId }: UseShopCartArgs = {}) {
         throw new Error(json?.error || 'Failed to update item.')
       }
 
-      await refreshCart()
-      notifyCartChange()
+      const count = await refreshCart()
+      broadcastShopSync('cart-updated', count)
     },
     [refreshCart, userId]
   )
@@ -107,8 +129,8 @@ export function useShopCart({ userId }: UseShopCartArgs = {}) {
         throw new Error(json?.error || 'Failed to delete item.')
       }
 
-      await refreshCart()
-      notifyCartChange()
+      const count = await refreshCart()
+      broadcastShopSync('cart-updated', count)
     },
     [refreshCart, userId]
   )
@@ -129,8 +151,9 @@ export function useShopCart({ userId }: UseShopCartArgs = {}) {
       throw new Error(json?.error || 'Checkout failed.')
     }
 
-    await refreshCart()
-    notifyCartChange()
+    const count = await refreshCart()
+    broadcastShopSync('cart-updated', count)
+    broadcastShopSync('orders-updated', count)
     return json?.orderId
   }, [refreshCart, userId])
 

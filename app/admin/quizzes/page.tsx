@@ -11,6 +11,7 @@ import { Switch } from "@/components/ui/switch"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog"
 import { Trash2, Plus, Save } from "lucide-react"
 import { useToast } from "@/hooks/use-toast"
+import { ConfirmActionDialog } from "@/components/admin/confirm-action-dialog"
 
 type Course = {
     id: string
@@ -41,6 +42,7 @@ export default function AdminQuizzesPage() {
     const [confirmOpen, setConfirmOpen] = useState(false)
     const [confirmLessonValue, setConfirmLessonValue] = useState("")
     const [confirmPassword, setConfirmPassword] = useState("")
+    const [questionIndexToDelete, setQuestionIndexToDelete] = useState<number | null>(null)
 
     const deletePassword = process.env.NEXT_PUBLIC_QUIZ_DELETE_PASSWORD || "delete"
 
@@ -156,11 +158,13 @@ export default function AdminQuizzesPage() {
     }
 
     const removeQuestion = (idx: number) => {
-        const q = questions[idx]
-        const label = q?.question?.trim() ? `"${q.question.trim().slice(0, 80)}"` : `#${idx + 1}`
-        const ok = typeof window !== "undefined" ? window.confirm(`Delete question ${label}? This cannot be undone.`) : true
-        if (!ok) return
-        setQuestions(qs => qs.filter((_, i) => i !== idx))
+        setQuestionIndexToDelete(idx)
+    }
+
+    const confirmRemoveQuestion = () => {
+        if (questionIndexToDelete === null) return
+        setQuestions(qs => qs.filter((_, i) => i !== questionIndexToDelete))
+        setQuestionIndexToDelete(null)
     }
 
     const saveQuiz = async () => {
@@ -403,6 +407,22 @@ export default function AdminQuizzesPage() {
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
+
+            <ConfirmActionDialog
+                open={questionIndexToDelete !== null}
+                onOpenChange={(open) => {
+                    if (!open) setQuestionIndexToDelete(null)
+                }}
+                title="Delete quiz question?"
+                description={
+                    questionIndexToDelete !== null
+                        ? `Delete question ${questions[questionIndexToDelete]?.question?.trim() ? `"${questions[questionIndexToDelete].question.trim().slice(0, 80)}"` : `#${questionIndexToDelete + 1}`}?`
+                        : "Delete this question?"
+                }
+                warningText="This cannot be undone once you save the quiz."
+                confirmLabel="Delete Question"
+                onConfirm={confirmRemoveQuestion}
+            />
         </div>
     )
 }

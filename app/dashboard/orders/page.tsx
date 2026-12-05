@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useMemo, useState } from "react"
+import { useCallback, useEffect, useMemo, useState } from "react"
 import TransitionLink from "@/components/transition-link"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
@@ -55,6 +55,7 @@ export default function OrdersPage() {
     const [items, setItems] = useState<PaidEnrollment[]>([])
     const [shopOrders, setShopOrders] = useState<ShopPurchaseOrder[]>([])
     const [isLoading, setIsLoading] = useState(true)
+    const [ordersError, setOrdersError] = useState<string | null>(null)
     const [cartOpen, setCartOpen] = useState(false)
     const [checkoutOpen, setCheckoutOpen] = useState(false)
     const [checkingOut, setCheckingOut] = useState(false)
@@ -74,27 +75,65 @@ export default function OrdersPage() {
         }
     }, [loading, user, router])
 
+    const loadOrders = useCallback(async () => {
+        if (!user) return
+        setIsLoading(true)
+        setOrdersError(null)
+        try {
+            const res = await fetch('/api/orders', { cache: 'no-store' })
+            const json = await res.json().catch(() => ({}))
+            if (!res.ok) {
+                throw new Error(json?.error || 'Failed to load orders.')
+            }
+            setItems((json.enrollments || []).filter((row: PaidEnrollment) => row.course?.is_paid))
+            setShopOrders(json.shopOrders || [])
+        } catch (err: any) {
+            console.error('Error loading orders:', err)
+            setOrdersError(err?.message || 'Unable to load orders.')
+        } finally {
+            setIsLoading(false)
+        }
+    }, [user])
+
     useEffect(() => {
         if (!user) return
+        void loadOrders()
 
-        const loadOrders = async () => {
-            setIsLoading(true)
-            try {
-                const res = await fetch('/api/orders')
-                const json = await res.json()
-                if (res.ok) {
-                    setItems((json.enrollments || []).filter((row: PaidEnrollment) => row.course?.is_paid))
-                    setShopOrders(json.shopOrders || [])
-                }
-            } catch (err) {
-                console.error('Error loading orders:', err)
-            } finally {
-                setIsLoading(false)
+        const onRefresh = () => {
+            void loadOrders()
+        }
+
+        const onStorage = (event: StorageEvent) => {
+            if (event.key === 'creatoredu_shop_sync') {
+                void loadOrders()
             }
         }
 
-        loadOrders()
-    }, [user])
+        window.addEventListener('orders-updated', onRefresh)
+        window.addEventListener('focus', onRefresh)
+        window.addEventListener('storage', onStorage)
+
+        let channel: BroadcastChannel | null = null
+        try {
+            if (typeof BroadcastChannel !== 'undefined') {
+                channel = new BroadcastChannel('creatoredu-shop-sync')
+                channel.onmessage = (msg) => {
+                    if (msg?.data?.type === 'orders-updated') {
+                        void loadOrders()
+                    }
+                }
+            }
+        } catch {
+            // Ignore BroadcastChannel errors
+        }
+
+        return () => {
+            window.removeEventListener('orders-updated', onRefresh)
+            window.removeEventListener('focus', onRefresh)
+            window.removeEventListener('storage', onStorage)
+            channel?.close()
+        }
+    }, [user, loadOrders])
 
     const totalSpent = useMemo(() => {
         return items.reduce((sum, item) => sum + (Number((item as any).amount_paid ?? item.course.price ?? 0) || 0), 0)
@@ -109,6 +148,7 @@ export default function OrdersPage() {
 
         try {
             const orderId = await checkout()
+            await loadOrders()
             toast({
                 title: 'Purchase completed',
                 description: `Demo order created: ${orderId}`,
@@ -153,6 +193,12 @@ export default function OrdersPage() {
                     </Button>
                 </div>
             </div>
+
+            {ordersError ? (
+                <div className="mb-4 rounded-md border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm text-destructive">
+                    {ordersError}
+                </div>
+            ) : null}
 
             <div className="grid grid-cols-1 lg:grid-cols-[2fr_1fr] gap-4 md:gap-6">
                 <div className="space-y-6">

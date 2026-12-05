@@ -23,6 +23,8 @@ import { useToast } from '@/hooks/use-toast'
 import { Checkbox } from '@/components/ui/checkbox'
 import { ChevronRight } from 'lucide-react'
 import { ScrollArea } from '@/components/ui/scroll-area'
+import { ConfirmActionDialog } from '@/components/admin/confirm-action-dialog'
+import { ConfirmCourseDeleteDialog } from '@/components/admin/confirm-course-delete-dialog'
 
 type TopicItem = { key: string; value: string }
 
@@ -69,6 +71,8 @@ export default function EditCoursePage() {
     const [deleteLessonIdx, setDeleteLessonIdx] = useState<number | null>(null)
     const [deleteLessonInput, setDeleteLessonInput] = useState('')
     const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
+    const [saveConfirmOpen, setSaveConfirmOpen] = useState(false)
+    const [courseDeleteDialogOpen, setCourseDeleteDialogOpen] = useState(false)
 
     const getLessonKey = (lesson: any, fallbackIndex?: number) => {
         if (lesson?.id) return String(lesson.id)
@@ -312,12 +316,19 @@ export default function EditCoursePage() {
         setDeleteLessonInput('')
     }
 
-    const handleSave = async (e?: React.FormEvent) => {
+    const handleSave = (e?: React.FormEvent) => {
         e?.preventDefault()
 
-        const confirmed = confirm('Save changes to course and lessons?')
-        if (!confirmed) return
+        const parsedPrice = price.trim() === '' ? 3000 : Number(price)
+        if (isPaid && (!Number.isFinite(parsedPrice) || parsedPrice <= 0)) {
+            toast({ title: 'Invalid price', description: 'Paid course price must be a positive number.', variant: 'destructive' })
+            return
+        }
 
+        setSaveConfirmOpen(true)
+    }
+
+    const executeSaveCourse = async () => {
         setLoading(true)
         try {
             const parsedPrice = price.trim() === '' ? 3000 : Number(price)
@@ -380,6 +391,7 @@ export default function EditCoursePage() {
             }
 
             toast({ title: 'Saved', description: 'Course updated.' })
+            setSaveConfirmOpen(false)
             router.push('/admin/courses')
         } catch (err: any) {
             toast({ title: 'Error', description: err?.message || 'Failed to save course.' })
@@ -784,9 +796,20 @@ export default function EditCoursePage() {
                             })}
                         </div>
 
-                        <div className="flex flex-col sm:flex-row sm:justify-end gap-2">
-                            <Button className="w-full sm:w-auto" variant="outline" onClick={() => router.push('/admin/courses')}>Cancel</Button>
-                            <Button className="w-full sm:w-auto" type="submit" disabled={loading}>{loading ? 'Saving...' : 'Save Changes'}</Button>
+                        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                            <Button
+                                className="w-full sm:w-auto"
+                                type="button"
+                                variant="destructive"
+                                disabled={loading}
+                                onClick={() => setCourseDeleteDialogOpen(true)}
+                            >
+                                Delete Course
+                            </Button>
+                            <div className="flex flex-col sm:flex-row gap-2">
+                                <Button className="w-full sm:w-auto" type="button" variant="outline" onClick={() => router.push('/admin/courses')}>Cancel</Button>
+                                <Button className="w-full sm:w-auto" type="submit" disabled={loading}>{loading ? 'Saving...' : 'Save Changes'}</Button>
+                            </div>
                         </div>
                     </form>
                 </CardContent>
@@ -830,6 +853,29 @@ export default function EditCoursePage() {
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>
+
+            <ConfirmActionDialog
+                open={saveConfirmOpen}
+                onOpenChange={setSaveConfirmOpen}
+                title="Save course changes?"
+                description={`You are about to update "${title || course?.title || 'this course'}" and its ${lessons.length} lesson(s). Changes go live immediately for enrolled students.`}
+                warningText={
+                    deletedLessonIds.length > 0
+                        ? `Warning: ${deletedLessonIds.length} removed lesson(s) and their downloads/quizzes will be permanently deleted from the database.`
+                        : undefined
+                }
+                confirmLabel="Save Changes"
+                variant={deletedLessonIds.length > 0 ? 'destructive' : 'default'}
+                loading={loading}
+                onConfirm={executeSaveCourse}
+            />
+
+            <ConfirmCourseDeleteDialog
+                open={courseDeleteDialogOpen}
+                onOpenChange={setCourseDeleteDialogOpen}
+                course={course ? { id: Number(course.id ?? id), title: String(course.title ?? title ?? '') } : null}
+                onDeleted={() => router.push('/admin/courses')}
+            />
         </div>
     )
 }

@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { db } from '@/db'
+import { db, ensureSchemaSynced } from '@/db'
 import { shopCartItems, shopProducts } from '@/db/schema'
 import { authenticateRequest } from '@/lib/server/api-auth'
 import { eq, and, desc } from 'drizzle-orm'
@@ -30,6 +30,7 @@ function formatProduct(p: typeof shopProducts.$inferSelect | null) {
 }
 
 export async function GET(request: Request) {
+  await ensureSchemaSynced()
   const authResult = await authenticateRequest(request)
   if (!authResult.ok) return authResult.response
 
@@ -56,7 +57,13 @@ export async function GET(request: Request) {
       shop_products: formatProduct(product),
     }))
 
-    return NextResponse.json({ data: items }, { status: 200 })
+    return NextResponse.json(
+      { data: items },
+      {
+        status: 200,
+        headers: { 'Cache-Control': 'no-store, max-age=0' },
+      }
+    )
   } catch (error: any) {
     console.error('Cart GET error:', error)
     return NextResponse.json({ error: error?.message ?? 'Failed to load cart' }, { status: 500 })
@@ -64,6 +71,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  await ensureSchemaSynced()
   const authResult = await authenticateRequest(request)
   if (!authResult.ok) return authResult.response
 
@@ -115,6 +123,7 @@ export async function POST(request: Request) {
 }
 
 export async function PATCH(request: Request) {
+  await ensureSchemaSynced()
   const authResult = await authenticateRequest(request)
   if (!authResult.ok) return authResult.response
 
@@ -158,6 +167,7 @@ export async function PATCH(request: Request) {
 }
 
 export async function DELETE(request: Request) {
+  await ensureSchemaSynced()
   const authResult = await authenticateRequest(request)
   if (!authResult.ok) return authResult.response
 

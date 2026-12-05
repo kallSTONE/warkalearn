@@ -13,6 +13,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { useToast } from "@/hooks/use-toast"
 import { CalendarDays, CheckCircle2, Edit3, Loader2, Plus, RefreshCw, Save, Trash2, Users, Clock } from "lucide-react"
+import { ConfirmActionDialog } from "@/components/admin/confirm-action-dialog"
 
 type LiveClass = {
   id: string
@@ -300,21 +301,22 @@ export default function AdminLiveClassesPage() {
     }
   }
 
-  const deleteClass = async (id: string) => {
-    if (!confirm("Delete this live class?")) return
+  const [classToDelete, setClassToDelete] = useState<LiveClass | null>(null)
+  const [deletingClass, setDeletingClass] = useState(false)
 
+  const confirmDeleteClass = async () => {
+    if (!classToDelete) return
+    setDeletingClass(true)
     try {
-      
-      const response = await fetch(`/api/admin/live-classes/${id}`, {
+      const response = await fetch(`/api/admin/live-classes/${classToDelete.id}`, {
         method: "DELETE",
-        headers: {
-                  },
       })
 
       const payload = await response.json().catch(() => ({}))
       if (!response.ok) throw new Error(String(payload?.error ?? "Unable to delete live class."))
 
       toast({ title: "Deleted", description: "Live class removed." })
+      setClassToDelete(null)
       await loadClasses()
     } catch (error: any) {
       toast({
@@ -322,6 +324,8 @@ export default function AdminLiveClassesPage() {
         description: error?.message ?? "Unable to delete live class.",
         variant: "destructive",
       })
+    } finally {
+      setDeletingClass(false)
     }
   }
 
@@ -431,7 +435,7 @@ export default function AdminLiveClassesPage() {
                           >
                             {item.status === 'published' ? 'Unpublish' : 'Publish'}
                           </Button>
-                          <Button variant="destructive" onClick={() => deleteClass(item.id)}>
+                          <Button variant="destructive" onClick={() => setClassToDelete(item)}>
                             <Trash2 className="mr-2 h-4 w-4" />
                             Delete
                           </Button>
@@ -631,6 +635,23 @@ export default function AdminLiveClassesPage() {
           </div>
         </DialogContent>
       </Dialog>
+
+      <ConfirmActionDialog
+        open={Boolean(classToDelete)}
+        onOpenChange={(open) => {
+          if (!open) setClassToDelete(null)
+        }}
+        title="Delete live class?"
+        description={
+          classToDelete
+            ? `Are you sure you want to permanently delete "${classToDelete.title}"?`
+            : "Are you sure you want to delete this live class?"
+        }
+        warningText="This action cannot be undone and removes associated registration records."
+        confirmLabel="Delete Live Class"
+        loading={deletingClass}
+        onConfirm={confirmDeleteClass}
+      />
     </div>
   )
 }

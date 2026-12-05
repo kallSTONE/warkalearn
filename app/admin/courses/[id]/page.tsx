@@ -9,6 +9,7 @@ import { Badge } from '@/components/ui/badge'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { useToast } from '@/hooks/use-toast'
 import { useParams } from 'next/navigation'
+import { ConfirmCourseDeleteDialog } from '@/components/admin/confirm-course-delete-dialog'
 
 type Lesson = { id: number; title: string; description?: string | null; estimated_time?: number | null; topics?: any }
 type Note = { id: string; content: string; status: string; created_at: string; reviewer_id?: string | null; addressed?: boolean | null }
@@ -21,6 +22,7 @@ export default function CourseDetailPage() {
     const [loading, setLoading] = useState(false)
     const [reviewNotes, setReviewNotes] = useState<Note[]>([])
     const [currentLessonsPage, setCurrentLessonsPage] = useState(1)
+    const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
     const { toast } = useToast()
     const router = useRouter()
     const { startLoading } = useRouteLoading()
@@ -247,9 +249,25 @@ export default function CourseDetailPage() {
                         >
                             View More
                         </Button>
+                        <Button
+                            variant="destructive"
+                            onClick={() => setDeleteDialogOpen(true)}
+                        >
+                            Delete Course
+                        </Button>
                     </div>
                 </CardContent>
             </Card>
+
+            <ConfirmCourseDeleteDialog
+                open={deleteDialogOpen}
+                onOpenChange={setDeleteDialogOpen}
+                course={course ? { id: Number(course.id ?? id), title: String(course.title ?? '') } : null}
+                onDeleted={() => {
+                    startLoading()
+                    router.push('/admin/courses')
+                }}
+            />
         </div>
     )
 }

@@ -1,11 +1,13 @@
 "use client"
 
-import { useEffect, useMemo, useState } from "react"
+import { useCallback, useEffect, useMemo, useState } from "react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
 import { Search, Plus, Mail, Edit2, Trash2 } from "lucide-react"
+import { ConfirmActionDialog } from "@/components/admin/confirm-action-dialog"
+import { useToast } from "@/hooks/use-toast"
 
 interface Student {
   id: string
@@ -49,55 +51,58 @@ export default function StudentsPage() {
     totalCompletions: 0,
     completionRate: 0,
   })
+  const { toast } = useToast()
   const [searchTerm, setSearchTerm] = useState("")
   const [currentPage, setCurrentPage] = useState(1)
   const [isLoading, setIsLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
+  const [studentToDelete, setStudentToDelete] = useState<Student | null>(null)
+  const [deletingStudent, setDeletingStudent] = useState(false)
   const itemsPerPage = 10
 
-  useEffect(() => {
-    const loadStudents = async () => {
-      setIsLoading(true)
-      setLoadError(null)
+  const loadStudents = useCallback(async () => {
+    setIsLoading(true)
+    setLoadError(null)
 
-      try {
-        const response = await fetch("/api/admin/overview", {
-          cache: "no-store",
-        })
+    try {
+      const response = await fetch("/api/admin/overview", {
+        cache: "no-store",
+      })
 
-        const payload = await response.json().catch(() => ({}))
+      const payload = await response.json().catch(() => ({}))
 
-        if (!response.ok) {
-          throw new Error(String(payload?.error ?? "Unable to load students."))
-        }
+      if (!response.ok) {
+        throw new Error(String(payload?.error ?? "Unable to load students."))
+      }
 
-        const overview = payload as AdminOverviewResponse
-        setStudents(overview.students?.students ?? [])
-        setStudentStats(
-          overview.students?.stats ?? {
-            totalStudents: 0,
-            totalEnrollments: 0,
-            totalCompletions: 0,
-            completionRate: 0,
-          }
-        )
-      } catch (error: any) {
-        console.error("Failed to load students:", error)
-        setLoadError(error?.message ?? "Failed to load students.")
-        setStudents([])
-        setStudentStats({
+      const overview = payload as AdminOverviewResponse
+      setStudents(overview.students?.students ?? [])
+      setStudentStats(
+        overview.students?.stats ?? {
           totalStudents: 0,
           totalEnrollments: 0,
           totalCompletions: 0,
           completionRate: 0,
-        })
-      } finally {
-        setIsLoading(false)
-      }
+        }
+      )
+    } catch (error: any) {
+      console.error("Failed to load students:", error)
+      setLoadError(error?.message ?? "Failed to load students.")
+      setStudents([])
+      setStudentStats({
+        totalStudents: 0,
+        totalEnrollments: 0,
+        totalCompletions: 0,
+        completionRate: 0,
+      })
+    } finally {
+      setIsLoading(false)
     }
-
-    void loadStudents()
   }, [])
+
+  useEffect(() => {
+    void loadStudents()
+  }, [loadStudents])
 
   const filteredStudents = useMemo(() => {
     const q = searchTerm.toLowerCase().trim()
@@ -175,8 +180,33 @@ export default function StudentsPage() {
     }
   }, [currentPage, totalPages])
 
-  const handleDelete = (id: string) => {
-    setStudents(students.filter((student) => student.id !== id))
+  const confirmDeleteStudent = async () => {
+    if (!studentToDelete) return
+    setDeletingStudent(true)
+    try {
+      const response = await fetch(`/api/admin/students/${encodeURIComponent(studentToDelete.id)}`, {
+        method: "DELETE",
+      })
+      const payload = await response.json().catch(() => ({}))
+      if (!response.ok) {
+        throw new Error(String(payload?.error ?? "Failed to delete student."))
+      }
+
+      toast({
+        title: "Student deleted",
+        description: `${studentToDelete.name} has been permanently removed.`,
+      })
+      setStudentToDelete(null)
+      await loadStudents()
+    } catch (error: any) {
+      toast({
+        title: "Delete failed",
+        description: error?.message ?? "Unable to delete student.",
+        variant: "destructive",
+      })
+    } finally {
+      setDeletingStudent(false)
+    }
   }
 
   const totalEnrollments = studentStats.totalEnrollments
@@ -343,7 +373,7 @@ export default function StudentsPage() {
                       variant="outline"
                       size="sm"
                       className="text-destructive hover:text-destructive"
-                      onClick={() => handleDelete(student.id)}
+                      onClick={() => setStudentToDelete(student)}
                     >
                       <Trash2 size={16} className="mr-1" />
                       Delete
@@ -391,7 +421,7 @@ export default function StudentsPage() {
                           variant="ghost"
                           size="sm"
                           className="gap-1 text-destructive hover:text-destructive"
-                          onClick={() => handleDelete(student.id)}
+                          onClick={() => setStudentToDelete(student)}
                         >
                           <Trash2 size={16} />
                         </Button>
@@ -405,6 +435,34 @@ export default function StudentsPage() {
           {renderPagination()}
         </CardContent>
       </Card>
+
+      <ConfirmActionDialog
+        open={Boolean(studentToDelete)}
+        onOpenChange={(open) => {
+          if (!open) setStudentToDelete(null)
+        }}
+        title="Delete student account"
+        description={
+          studentToDelete
+            ? `Are you sure you want to permanently delete ${studentToDelete.name} (${studentToDelete.email})?`
+            : "Are you sure you want to delete this student?"
+        }
+        warningText={
+          studentToDelete
+            ? `This action cannot be undone. It permanently deletes the user's account, ${studentToDelete.enrolledCourses} course enrollment(s), progress, certificates, and order history.`
+            : undefined
+        }
+        confirmLabel="Delete Student"
+        loading={deletingStudent}
+        requiredText={studentToDelete?.email && studentToDelete.email !== 'Not available' ? studentToDelete.email : studentToDelete?.name}
+        requiredTextLabel={
+          studentToDelete?.email && studentToDelete.email !== 'Not available'
+            ? `Type the student's email (${studentToDelete.email}) to confirm`
+            : `Type the student's name (${studentToDelete?.name ?? ''}) to confirm`
+        }
+        requiredTextPlaceholder={studentToDelete?.email && studentToDelete.email !== 'Not available' ? studentToDelete.email : studentToDelete?.name}
+        onConfirm={confirmDeleteStudent}
+      />
     </div>
   )
 }

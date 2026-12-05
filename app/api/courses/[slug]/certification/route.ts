@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { db } from '@/db'
+import { db, ensureSchemaSynced } from '@/db'
 import {
     courses,
     lessons,
@@ -9,7 +9,7 @@ import {
     certificationAttempts,
     certificates,
 } from '@/db/schema'
-import { and, desc, eq } from 'drizzle-orm'
+import { and, desc, eq, inArray } from 'drizzle-orm'
 import { authenticateRequest } from '@/lib/server/api-auth'
 import {
     DEFAULT_CERTIFICATION_SETTINGS,
@@ -24,6 +24,7 @@ export async function GET(
     { params }: { params: { slug: string } }
 ) {
     try {
+        await ensureSchemaSynced()
         const authResult = await authenticateRequest(request)
         if (!authResult.ok) {
             return authResult.response
@@ -36,7 +37,8 @@ export async function GET(
             where: eq(courses.slug, slug),
             with: {
                 lessons: {
-                    columns: { id: true, stepOrder: true },
+                    columns: { id: true, title: true, stepOrder: true },
+                    orderBy: (l, { asc }) => [asc(l.stepOrder), asc(l.id)],
                 },
             },
         })
@@ -52,18 +54,21 @@ export async function GET(
             ? await db.query.lessonQuizCompletions.findMany({
                 where: and(
                     eq(lessonQuizCompletions.userId, userId),
+                    inArray(lessonQuizCompletions.lessonId, lessonIds)
                 ),
             })
             : []
 
         const completedLessonIds = new Set(completions.map((c) => c.lessonId))
-        const lessonSummaries = course.lessons.map((l) => ({
+        const formattedLessons = course.lessons.map((l) => ({
             id: String(l.id),
+            title: l.title,
+            step_order: l.stepOrder ?? 1,
             completed: completedLessonIds.has(l.id),
             progress: completedLessonIds.has(l.id) ? 100 : 0,
         }))
 
-        const unlocked = isCertificationUnlocked(lessonSummaries)
+        const unlocked = isCertificationUnlocked(formattedLessons)
 
         // Fetch certification settings
         const settingsRow = await db.query.certificationSettings.findFirst({
@@ -150,6 +155,7 @@ export async function GET(
                 id: course.id,
                 title: course.title,
                 slug: course.slug,
+                lessons: formattedLessons,
             },
             unlocked,
             settings,
