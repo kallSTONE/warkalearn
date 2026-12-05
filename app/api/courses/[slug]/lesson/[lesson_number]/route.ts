@@ -12,6 +12,7 @@ import {
 } from '@/db/schema'
 import { and, desc, eq, inArray } from 'drizzle-orm'
 import { authenticateRequest } from '@/lib/server/api-auth'
+import { getCourseCompletedLessonIds } from '@/lib/course-progress'
 
 export const dynamic = 'force-dynamic'
 
@@ -106,18 +107,20 @@ export async function GET(
 
         const lessonIds = allLessons.map((l) => l.id)
 
-        // 2. Fetch completions for all lessons in this course
-        const completions = lessonIds.length > 0
-            ? await db.query.lessonQuizCompletions.findMany({
-                where: and(
-                    eq(lessonQuizCompletions.userId, userId),
-                    inArray(lessonQuizCompletions.lessonId, lessonIds)
-                ),
-                columns: { lessonId: true },
-            })
-            : []
-
-        const completedSet = new Set(completions.map((c) => c.lessonId))
+        // 2. Fetch completions for all lessons in this course (navigation + quizzes)
+        const [completedSet, quizCompletions] = await Promise.all([
+            getCourseCompletedLessonIds(userId, lessonIds),
+            lessonIds.length > 0
+                ? db.query.lessonQuizCompletions.findMany({
+                    where: and(
+                        eq(lessonQuizCompletions.userId, userId),
+                        eq(lessonQuizCompletions.lessonId, currentLesson.id)
+                    ),
+                    columns: { lessonId: true },
+                })
+                : Promise.resolve([]),
+        ])
+        const quizCompletedSet = new Set(quizCompletions.map((c) => c.lessonId))
 
         // 3. Check certification setting and active questions
         const certSetting = await db.query.certificationSettings.findFirst({
@@ -159,7 +162,7 @@ export async function GET(
                 questions = qq.questions
             }
 
-            quizCompleted = completedSet.has(currentLesson.id)
+            quizCompleted = quizCompletedSet.has(currentLesson.id)
         }
 
         const currentLessonNumber = lessonNumberFor(currentLesson, resolvedIndex)

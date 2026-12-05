@@ -163,27 +163,32 @@ export default function AdminLayout({
       <aside
         className={`
           group fixed left-0 top-16 z-40 hidden h-[calc(100vh-4rem)]
-          bg-background border-r border-sidebar-border
-          transition-all duration-300
+          overflow-hidden bg-background border-r border-sidebar-border
+          transition-[width] duration-500 ease-in-out
           w-[60px] hover:w-64
           lg:flex flex-col
         `}
       >
         {/* Navigation */}
-        <nav className="flex-1 p-4 space-y-2">
+        <nav className="flex-1 px-2.5 py-4 space-y-2 overflow-y-auto overflow-x-hidden">
           {menuItems.map((item) => (
             <TransitionLink key={item.href} href={item.href} aria-current={isActiveRoute(item.href) ? "page" : undefined}>
               <Button
                 variant="ghost"
                 className={cn(
-                  "w-full flex items-center gap-3 rounded-xs px-3 py-2.5 text-sidebar-foreground justify-center transition-all duration-200 group-hover:justify-start",
+                  "w-full flex items-center justify-start gap-0 group-hover:gap-3 rounded-xs px-2.5 py-2.5 text-sidebar-foreground transition-all duration-500 ease-in-out",
                   isActiveRoute(item.href)
                     ? "text-accent"
                     : "hover:bg-muted/30 hover:text-primary"
                 )}
               >
                 <item.icon size={20} className="flex-shrink-0" />
-                <span className={cn("ml-0 hidden whitespace-nowrap text-sm font-medium group-hover:inline-block", isActiveRoute(item.href) && "text-accent")}>
+                <span
+                  className={cn(
+                    "overflow-hidden whitespace-nowrap text-sm font-medium opacity-0 max-w-0 transition-all duration-500 ease-in-out group-hover:opacity-100 group-hover:max-w-[180px]",
+                    isActiveRoute(item.href) && "text-accent"
+                  )}
+                >
                   {item.label}
                 </span>
               </Button>
@@ -192,14 +197,13 @@ export default function AdminLayout({
         </nav>
 
         {/* Footer */}
-        <div className="p-4 border-t border-sidebar-border space-y-2 bg-sidebar">
+        <div className="px-2.5 py-4 border-t border-sidebar-border space-y-2 bg-sidebar">
           <Button
             asChild
             variant="ghost"
             className={`
-              relative w-full flex items-center gap-3 justify-center px-3 py-2.5 rounded-xl
-              group-hover:justify-start text-sidebar-foreground
-              transition-all duration-200 rounded-md
+              relative w-full flex items-center justify-start gap-0 group-hover:gap-3 px-2.5 py-2.5 rounded-md
+              text-sidebar-foreground transition-all duration-500 ease-in-out
               hover:bg-muted/30 hover:text-primary
               before:absolute before:left-0 before:top-0 before:h-full before:w-1
               before:bg-transparent hover:before:bg-primary
@@ -207,7 +211,7 @@ export default function AdminLayout({
           >
             <TransitionLink href="/admin/customization">
               <Settings size={20} className="flex-shrink-0" />
-              <span className="ml-0 hidden whitespace-nowrap text-sm font-medium group-hover:inline-block">
+              <span className="overflow-hidden whitespace-nowrap text-sm font-medium opacity-0 max-w-0 transition-all duration-500 ease-in-out group-hover:opacity-100 group-hover:max-w-[180px]">
                 Settings
               </span>
             </TransitionLink>
@@ -217,16 +221,15 @@ export default function AdminLayout({
             onClick={handleLogout}
             variant="ghost"
             className={`
-              relative w-full flex items-center gap-3 justify-center px-3 py-2.5 rounded-xl
-              group-hover:justify-start text-sidebar-foreground
-              transition-all duration-200 rounded-md
+              relative w-full flex items-center justify-start gap-0 group-hover:gap-3 px-2.5 py-2.5 rounded-md
+              text-sidebar-foreground transition-all duration-500 ease-in-out
               hover:bg-muted/30 hover:text-red-600
               before:absolute before:left-0 before:top-0 before:h-full before:w-1
               before:bg-transparent hover:before:bg-red-600
             `}
           >
             <LogOut size={20} className="flex-shrink-0" />
-            <span className="ml-0 hidden whitespace-nowrap text-sm font-medium group-hover:inline-block">
+            <span className="overflow-hidden whitespace-nowrap text-sm font-medium opacity-0 max-w-0 transition-all duration-500 ease-in-out group-hover:opacity-100 group-hover:max-w-[180px]">
               Logout
             </span>
           </Button>

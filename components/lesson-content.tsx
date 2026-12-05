@@ -20,6 +20,8 @@ interface LessonContentProps {
   isFirstLesson?: boolean
   isLastLesson?: boolean
   hasCertification?: boolean
+  isCurrentLessonCompleted?: boolean
+  advancing?: boolean
   courseId: string
   quiz?: { id: string; is_required: boolean }
   questions?: any[]
@@ -50,6 +52,8 @@ export function LessonContent({
   isFirstLesson = false,
   isLastLesson = false,
   hasCertification = false,
+  isCurrentLessonCompleted = false,
+  advancing = false,
   courseId,
   quiz,
   questions = [],
@@ -68,7 +72,13 @@ export function LessonContent({
   const [submitting, setSubmitting] = useState(false)  
     
   const currentQuestion = questions[currentQuestionIndex]
-  const nextButtonLabel = isLastLesson && hasCertification ? t('lessonContent.getCertified', 'Get certified') : t('common.next', 'Next')
+  const nextButtonLabel = isLastLesson && hasCertification
+    ? t('lessonContent.getCertified', 'Get certified')
+    : isLastLesson
+      ? (isCurrentLessonCompleted
+          ? t('lessonContent.courseCompleted', 'Course Completed')
+          : t('lessonContent.completeCourse', 'Complete Course'))
+      : t('common.next', 'Next')
     
   function getYouTubeEmbedUrl(url?: string) {
     if (!url) return ""  
@@ -244,10 +254,10 @@ export function LessonContent({
               type="button"
               variant="outline"
               onClick={onNext}
-              disabled={Boolean((quiz?.is_required && !quizCompleted) || (isLastLesson && !hasCertification))}
+              disabled={Boolean((quiz?.is_required && !quizCompleted) || advancing)}
               className="gap-2 bg-transparent"
             >
-              {nextButtonLabel}
+              {advancing ? t('common.saving', 'Saving...') : nextButtonLabel}
               <ChevronRight className="w-4 h-4" />
             </Button>
           </div>

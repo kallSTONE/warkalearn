@@ -27,6 +27,14 @@ export async function ensureSchemaSynced() {
         ALTER TABLE IF EXISTS courses ADD COLUMN IF NOT EXISTS is_paid boolean NOT NULL DEFAULT false;
         ALTER TABLE IF EXISTS profiles ALTER COLUMN role SET DEFAULT 'student';
         UPDATE profiles SET role = 'student' WHERE role = 'lawyer';
+        CREATE TABLE IF NOT EXISTS lesson_completions (
+          id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+          user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          course_id integer NOT NULL REFERENCES courses(id) ON DELETE CASCADE,
+          lesson_id integer NOT NULL REFERENCES lessons(id) ON DELETE CASCADE,
+          completed_at timestamptz NOT NULL DEFAULT now(),
+          UNIQUE (user_id, lesson_id)
+        );
       `)
       schemaSynced = true
     } finally {

@@ -276,6 +276,28 @@ export const lessonQuizCompletions = pgTable(
 )
 
 // ---------------------------------------------------------------------------
+// lesson_completions (tracks completed lessons via navigation or quizzes)
+// ---------------------------------------------------------------------------
+
+export const lessonCompletions = pgTable(
+  'lesson_completions',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    courseId: integer('course_id')
+      .notNull()
+      .references(() => courses.id, { onDelete: 'cascade' }),
+    lessonId: integer('lesson_id')
+      .notNull()
+      .references(() => lessons.id, { onDelete: 'cascade' }),
+    completedAt: timestamptz('completed_at').defaultNow().notNull(),
+  },
+  (t) => [unique().on(t.userId, t.lessonId)]
+)
+
+// ---------------------------------------------------------------------------
 // lesson_downloads
 // ---------------------------------------------------------------------------
 
@@ -822,6 +844,12 @@ export const lessonQuizCompletionsRelations = relations(lessonQuizCompletions, (
   lesson: one(lessons, { fields: [lessonQuizCompletions.lessonId], references: [lessons.id] }),
   quiz: one(quizzes, { fields: [lessonQuizCompletions.quizId], references: [quizzes.id] }),
   user: one(users, { fields: [lessonQuizCompletions.userId], references: [users.id] }),
+}))
+
+export const lessonCompletionsRelations = relations(lessonCompletions, ({ one }) => ({
+  lesson: one(lessons, { fields: [lessonCompletions.lessonId], references: [lessons.id] }),
+  course: one(courses, { fields: [lessonCompletions.courseId], references: [courses.id] }),
+  user: one(users, { fields: [lessonCompletions.userId], references: [users.id] }),
 }))
 
 export const courseEnrollmentsRelations = relations(courseEnrollments, ({ one }) => ({

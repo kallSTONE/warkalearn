@@ -9,6 +9,7 @@ import { translate } from "@/lib/i18n"
 import { LessonSidebar } from "@/components/lesson-sidebar"
 import { LessonContent } from "@/components/lesson-content"
 import { TesfaAssistant } from "@/components/tesfa-assistant"
+import { useToast } from "@/hooks/use-toast"
 
 export default function LessonPage() {
   const params = useParams()
@@ -24,12 +25,14 @@ export default function LessonPage() {
 
   const { user } = useSupabase()
   const { locale } = useLanguage()
+  const { toast } = useToast()
   const t = (key: string, fallback?: string) => translate(locale, key, fallback)
 
   const [quiz, setQuiz] = useState<any>(null)
   const [questions, setQuestions] = useState<any[]>([])
   const [quizCompleted, setQuizCompleted] = useState(false)
   const [hasCertification, setHasCertification] = useState(false)
+  const [advancing, setAdvancing] = useState(false)
 
   const normalizeTopics = (topics: any): { title: string; description: string }[] => {
     if (!topics) return []
@@ -156,6 +159,9 @@ export default function LessonPage() {
 
   const isFirstLesson = currentLessonIndex <= 0
   const isLastLesson = currentLessonIndex >= 0 && currentLessonIndex === sortedLessons.length - 1
+  const isCurrentLessonCompleted = Boolean(
+    currentLessonIndex >= 0 && sortedLessons[currentLessonIndex]?.completed
+  )
 
   const handlePrevious = () => {
     if (!courseData || !currentLesson) return
@@ -165,16 +171,63 @@ export default function LessonPage() {
     }
   }
 
-  const handleNext = () => {
-    if (!courseData || !currentLesson) return
-    if (currentLessonIndex >= 0 && currentLessonIndex < sortedLessons.length - 1) {
-      const next = sortedLessons[currentLessonIndex + 1]
-      router.push(`/learn/course/${slug}/lesson/${next.number}`)
-      return
-    }
+  const handleNext = async () => {
+    if (!courseData || !currentLesson || advancing) return
+    setAdvancing(true)
+    try {
+      const res = await fetch('/api/progress', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          courseId: courseData.courseId,
+          lessonId: Number(currentLesson.id),
+        }),
+      })
 
-    if (isLastLesson && hasCertification) {
-      router.push(`/learn/course/${slug}/certification`)
+      const progressData = await res.json().catch(() => ({}))
+
+      setCourseData((prev: any) => {
+        if (!prev) return prev
+        return {
+          ...prev,
+          lessons: prev.lessons.map((l: any) =>
+            String(l.id) === String(currentLesson.id)
+              ? { ...l, completed: true, progress: 100 }
+              : l
+          ),
+        }
+      })
+
+      if (currentLessonIndex >= 0 && currentLessonIndex < sortedLessons.length - 1) {
+        const next = sortedLessons[currentLessonIndex + 1]
+        router.push(`/learn/course/${slug}/lesson/${next.number}`)
+        return
+      }
+
+      if (isLastLesson && hasCertification) {
+        router.push(`/learn/course/${slug}/certification`)
+        return
+      }
+
+      if (isLastLesson) {
+        toast({
+          title: t('lessonContent.courseCompleted', 'Course Completed'),
+          description:
+            typeof progressData?.progressPercentage === 'number'
+              ? `Course progress updated to ${progressData.progressPercentage}%.`
+              : 'You have completed all lessons in this course.',
+        })
+      }
+    } catch (err) {
+      console.warn('Failed to record lesson progress:', err)
+      if (currentLessonIndex >= 0 && currentLessonIndex < sortedLessons.length - 1) {
+        const next = sortedLessons[currentLessonIndex + 1]
+        router.push(`/learn/course/${slug}/lesson/${next.number}`)
+      } else if (isLastLesson && hasCertification) {
+        router.push(`/learn/course/${slug}/certification`)
+      }
+    } finally {
+      setAdvancing(false)
     }
   }
 
@@ -231,6 +284,8 @@ export default function LessonPage() {
             isFirstLesson={isFirstLesson}
             isLastLesson={isLastLesson}
             hasCertification={hasCertification}
+            isCurrentLessonCompleted={isCurrentLessonCompleted}
+            advancing={advancing}
             courseId={courseData.courseId}
             quiz={quiz}
             questions={questions}

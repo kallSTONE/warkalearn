@@ -1,19 +1,18 @@
 import { NextResponse } from 'next/server'
-import { db } from '@/db'
+import { db, ensureSchemaSynced } from '@/db'
 import {
     lessons,
     lessonQuizCompletions,
-    courseEnrollments,
-    courseProgress,
 } from '@/db/schema'
-import { and, eq, inArray } from 'drizzle-orm'
+import { eq } from 'drizzle-orm'
 import { authenticateRequest } from '@/lib/server/api-auth'
-import { markCourseCompleted } from '@/lib/programProgress'
+import { recordLessonCompletionAndSyncProgress } from '@/lib/course-progress'
 
 export const dynamic = 'force-dynamic'
 
 export async function POST(request: Request) {
     try {
+        await ensureSchemaSynced()
         const authResult = await authenticateRequest(request)
         if (!authResult.ok) {
             return authResult.response
@@ -52,78 +51,17 @@ export async function POST(request: Request) {
                 .onConflictDoNothing()
         }
 
-        // 3. Find user's enrollment for this course
-        const enrollment = await db.query.courseEnrollments.findFirst({
-            where: and(
-                eq(courseEnrollments.userId, userId),
-                eq(courseEnrollments.courseId, courseId)
-            ),
-            columns: { id: true },
+        // 3. Record lesson completion and sync course_progress
+        const synced = await recordLessonCompletionAndSyncProgress({
+            userId,
+            courseId,
+            lessonId: numericLessonId,
         })
-
-        if (!enrollment) {
-            return NextResponse.json({ success: true, completed: false })
-        }
-
-        // 4. Calculate progress based on completed lessons
-        const allLessons = await db.query.lessons.findMany({
-            where: eq(lessons.courseId, courseId),
-            columns: { id: true },
-        })
-
-        const totalLessons = allLessons.length
-        if (totalLessons === 0) {
-            return NextResponse.json({ success: true, progressPercentage: 100 })
-        }
-
-        const lessonIds = allLessons.map((l) => l.id)
-        const userCompletions = await db.query.lessonQuizCompletions.findMany({
-            where: and(
-                eq(lessonQuizCompletions.userId, userId),
-                inArray(lessonQuizCompletions.lessonId, lessonIds)
-            ),
-            columns: { lessonId: true },
-        })
-
-        const completedCount = new Set(userCompletions.map((c) => c.lessonId)).size
-        const progressPercentage = Math.min(100, Math.round((completedCount / totalLessons) * 100))
-        const isCompleted = progressPercentage === 100
-        const now = new Date()
-
-        const existingProgress = await db.query.courseProgress.findFirst({
-            where: eq(courseProgress.enrollmentId, enrollment.id),
-        })
-
-        if (existingProgress) {
-            await db
-                .update(courseProgress)
-                .set({
-                    progressPercentage,
-                    completed: isCompleted,
-                    completedAt: isCompleted ? now : existingProgress.completedAt,
-                    lastAccessed: now,
-                    updatedAt: now,
-                })
-                .where(eq(courseProgress.enrollmentId, enrollment.id))
-        } else {
-            await db.insert(courseProgress).values({
-                enrollmentId: enrollment.id,
-                progressPercentage,
-                completed: isCompleted,
-                completedAt: isCompleted ? now : null,
-                lastAccessed: now,
-                updatedAt: now,
-            })
-        }
-
-        if (isCompleted) {
-            await markCourseCompleted(userId, courseId)
-        }
 
         return NextResponse.json({
             success: true,
-            progressPercentage,
-            completed: isCompleted,
+            progressPercentage: synced.progressPercentage,
+            completed: synced.completed,
         })
     } catch (err: any) {
         console.error('Record quiz completion error:', err)
@@ -133,4 +71,3 @@ export async function POST(request: Request) {
         )
     }
 }
-

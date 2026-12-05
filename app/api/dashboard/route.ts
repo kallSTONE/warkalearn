@@ -15,6 +15,7 @@ import {
 } from '@/db/schema'
 import { and, asc, desc, eq, inArray, isNull, gte, sql } from 'drizzle-orm'
 import { authenticateRequest } from '@/lib/server/api-auth'
+import { getCourseCompletedLessonIds } from '@/lib/course-progress'
 
 export const dynamic = 'force-dynamic'
 
@@ -64,20 +65,10 @@ export async function GET(request: Request) {
             })
             : []
 
-        const allCompletions = courseIds.length > 0
-            ? await db.query.lessonQuizCompletions.findMany({
-                where: and(
-                    eq(lessonQuizCompletions.userId, userId),
-                    inArray(
-                        lessonQuizCompletions.lessonId,
-                        allCourseLessons.map((l) => l.id)
-                    )
-                ),
-                columns: { lessonId: true },
-            })
-            : []
-
-        const completedLessonIds = new Set(allCompletions.map((c) => c.lessonId))
+        const completedLessonIds = await getCourseCompletedLessonIds(
+            userId,
+            allCourseLessons.map((l) => l.id)
+        )
 
         // Group lessons by course
         const lessonsByCourse = new Map<number, typeof allCourseLessons>()
@@ -95,9 +86,10 @@ export async function GET(request: Request) {
 
             const totalLessons = courseLessons.length
             const completedLessons = courseLessons.filter((l) => completedLessonIds.has(l.id)).length
-            const progressPct = totalLessons > 0
+            const lessonPct = totalLessons > 0
                 ? Math.round((completedLessons / totalLessons) * 100)
-                : Number(progress?.progressPercentage || 0)
+                : 0
+            const progressPct = Math.max(lessonPct, Number(progress?.progressPercentage || 0))
 
             // Find next uncompleted lesson, or fall back to first lesson
             const firstLesson = courseLessons[0]

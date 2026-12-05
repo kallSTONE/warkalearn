@@ -2,15 +2,14 @@ import { NextResponse } from 'next/server'
 import { db, ensureSchemaSynced } from '@/db'
 import {
     courses,
-    lessons,
-    lessonQuizCompletions,
     certificationSettings,
     certificationQuestions,
     certificationAttempts,
     certificates,
 } from '@/db/schema'
-import { and, desc, eq, inArray } from 'drizzle-orm'
+import { and, desc, eq } from 'drizzle-orm'
 import { authenticateRequest } from '@/lib/server/api-auth'
+import { getCourseCompletedLessonIds } from '@/lib/course-progress'
 import {
     DEFAULT_CERTIFICATION_SETTINGS,
     normalizeCertificationSettings,
@@ -49,17 +48,8 @@ export async function GET(
 
         const lessonIds = course.lessons.map((l) => l.id)
 
-        // Check completed lessons
-        const completions = lessonIds.length > 0
-            ? await db.query.lessonQuizCompletions.findMany({
-                where: and(
-                    eq(lessonQuizCompletions.userId, userId),
-                    inArray(lessonQuizCompletions.lessonId, lessonIds)
-                ),
-            })
-            : []
-
-        const completedLessonIds = new Set(completions.map((c) => c.lessonId))
+        // Check completed lessons (navigation + quiz completions)
+        const completedLessonIds = await getCourseCompletedLessonIds(userId, lessonIds)
         const formattedLessons = course.lessons.map((l) => ({
             id: String(l.id),
             title: l.title,

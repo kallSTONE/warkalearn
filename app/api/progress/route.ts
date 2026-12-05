@@ -1,14 +1,16 @@
 import { NextResponse } from 'next/server'
-import { db } from '@/db'
-import { courseEnrollments, courseProgress } from '@/db/schema'
+import { db, ensureSchemaSynced } from '@/db'
+import { courseEnrollments, courseProgress, courses } from '@/db/schema'
 import { and, eq } from 'drizzle-orm'
 import { authenticateRequest } from '@/lib/server/api-auth'
 import { markCourseCompleted, markCourseIncomplete } from '@/lib/programProgress'
+import { recordLessonCompletionAndSyncProgress } from '@/lib/course-progress'
 
 export const dynamic = 'force-dynamic'
 
 export async function GET(request: Request) {
     try {
+        await ensureSchemaSynced()
         const authResult = await authenticateRequest(request)
         if (!authResult.ok) {
             return authResult.response
@@ -63,17 +65,28 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
     try {
+        await ensureSchemaSynced()
         const authResult = await authenticateRequest(request)
         if (!authResult.ok) {
             return authResult.response
         }
 
         const body = await request.json()
-        const { courseId, enrollmentId, progressPercentage, completed } = body || {}
+        const { courseId, slug, enrollmentId, lessonId, progressPercentage, completed } = body || {}
 
         const userId = authResult.context.userId
         let targetEnrollmentId: string | null = null
-        let targetCourseId: number | null = null
+        let targetCourseId: number | null = courseId ? Number(courseId) : null
+
+        if ((!targetCourseId || Number.isNaN(targetCourseId)) && slug) {
+            const course = await db.query.courses.findFirst({
+                where: eq(courses.slug, String(slug)),
+                columns: { id: true },
+            })
+            if (course) {
+                targetCourseId = course.id
+            }
+        }
 
         if (enrollmentId) {
             targetEnrollmentId = enrollmentId
@@ -87,8 +100,7 @@ export async function POST(request: Request) {
             if (enr) {
                 targetCourseId = enr.courseId
             }
-        } else if (courseId) {
-            targetCourseId = Number(courseId)
+        } else if (targetCourseId && !Number.isNaN(targetCourseId)) {
             const enr = await db.query.courseEnrollments.findFirst({
                 where: and(
                     eq(courseEnrollments.userId, userId),
@@ -105,22 +117,46 @@ export async function POST(request: Request) {
             return NextResponse.json({ error: 'Enrollment not found' }, { status: 404 })
         }
 
+        // Lesson-based progress update (when Next / Complete is clicked)
+        const numericLessonId = lessonId !== undefined ? Number(lessonId) : undefined
+        if (numericLessonId && !Number.isNaN(numericLessonId)) {
+            const synced = await recordLessonCompletionAndSyncProgress({
+                userId,
+                courseId: targetCourseId,
+                lessonId: numericLessonId,
+            })
+
+            return NextResponse.json({
+                success: true,
+                enrollmentId: synced.enrollmentId,
+                progress: synced.progressPercentage,
+                progressPercentage: synced.progressPercentage,
+                completed: synced.completed,
+                completedCount: synced.completedCount,
+                totalLessons: synced.totalLessons,
+            })
+        }
+
         const pct = progressPercentage !== undefined ? Number(progressPercentage) : undefined
         const isDone = completed !== undefined ? Boolean(completed) : (pct !== undefined ? pct >= 100 : false)
         const now = new Date()
 
         const existing = await db.query.courseProgress.findFirst({
             where: eq(courseProgress.enrollmentId, targetEnrollmentId),
-            columns: { id: true },
+            columns: { id: true, progressPercentage: true },
         })
+
+        const nextPct = pct !== undefined
+            ? Math.max(Number(existing?.progressPercentage ?? 0), pct)
+            : (isDone ? 100 : Number(existing?.progressPercentage ?? 0))
 
         if (existing) {
             await db
                 .update(courseProgress)
                 .set({
-                    ...(pct !== undefined ? { progressPercentage: pct } : {}),
-                    completed: isDone,
-                    completedAt: isDone ? now : null,
+                    progressPercentage: nextPct,
+                    completed: isDone || nextPct >= 100,
+                    completedAt: (isDone || nextPct >= 100) ? now : null,
                     lastAccessed: now,
                     updatedAt: now,
                 })
@@ -128,16 +164,16 @@ export async function POST(request: Request) {
         } else {
             await db.insert(courseProgress).values({
                 enrollmentId: targetEnrollmentId,
-                progressPercentage: pct ?? (isDone ? 100 : 0),
-                completed: isDone,
-                completedAt: isDone ? now : null,
+                progressPercentage: nextPct,
+                completed: isDone || nextPct >= 100,
+                completedAt: (isDone || nextPct >= 100) ? now : null,
                 lastAccessed: now,
                 updatedAt: now,
             })
         }
 
         // Keep program progress in sync
-        if (isDone) {
+        if (isDone || nextPct >= 100) {
             await markCourseCompleted(userId, targetCourseId)
         } else {
             await markCourseIncomplete(userId, targetCourseId)
@@ -146,8 +182,9 @@ export async function POST(request: Request) {
         return NextResponse.json({
             success: true,
             enrollmentId: targetEnrollmentId,
-            progress: pct ?? (isDone ? 100 : 0),
-            completed: isDone,
+            progress: nextPct,
+            progressPercentage: nextPct,
+            completed: isDone || nextPct >= 100,
         })
     } catch (err: any) {
         console.error('Update progress error:', err)
@@ -157,4 +194,3 @@ export async function POST(request: Request) {
         )
     }
 }
-
