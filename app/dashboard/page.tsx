@@ -498,7 +498,7 @@ export default function DashboardPage() {
                 <Users className="mr-2 h-5 w-5 text-primary" />
                 {t('nav.community', 'Community')}
               </CardTitle>
-              <CardDescription>{t('dashboard.community.description', 'Connect with peers and mentors')}</CardDescription>
+              <CardDescription>{t('dashboard.community.description', 'Connect with peer learners and mentors')}</CardDescription>
             </CardHeader>
             <CardContent>
               <div className="space-y-3">
