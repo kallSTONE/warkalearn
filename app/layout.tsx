@@ -3,7 +3,6 @@ import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { Inter, Montserrat } from 'next/font/google';
 import { ThemeProvider } from '@/components/theme-provider';
-import { getSiteSettings } from '@/lib/site-settings';
 import { Toaster } from '@/components/ui/toaster';
 import AuthHeader from '@/components/layout/auth-header';
 import Footer from '@/components/layout/footer';
@@ -126,8 +125,6 @@ export default async function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const settings = await getSiteSettings();
-  const defaultTheme = settings?.default_theme ?? 'dark';
   const cookieStore = cookies();
   const initialLocale =
     readLocaleFromCookieValue(cookieStore.get(LANGUAGE_COOKIE_KEY)?.value) ??
@@ -142,8 +139,9 @@ export default async function RootLayout({
         />
         <ThemeProvider
           attribute="class"
-          defaultTheme={defaultTheme}
-          enableSystem
+          defaultTheme="light"
+          enableSystem={false}
+          themes={['light', 'dark', 'darkred', 'corporate', 'sunrise', 'ocean']}
         >
           <LanguageProvider initialLocale={initialLocale}>
             <SupabaseProvider>

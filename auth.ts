@@ -100,10 +100,27 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     async session({ session, token }) {
       const userId = (token.id as string) ?? (token.sub as string)
       if (userId && session.user) {
+        const dbUser = await db.query.users.findFirst({
+          where: eq(users.id, userId),
+          columns: { id: true, name: true, image: true },
+        })
+
+        if (!dbUser) {
+          return {
+            ...session,
+            user: undefined as any,
+          }
+        }
+
+        const profile = await db.query.profiles.findFirst({
+          where: eq(profiles.id, userId),
+          columns: { role: true, fullName: true, avatarUrl: true },
+        })
+
         session.user.id = userId
-        session.user.role = (token.role as string) ?? 'student'
-        session.user.fullName = (token.fullName as string) ?? session.user.name ?? ''
-        session.user.avatarUrl = (token.avatarUrl as string) ?? session.user.image ?? ''
+        session.user.role = profile?.role ?? (token.role as string) ?? 'student'
+        session.user.fullName = profile?.fullName ?? (token.fullName as string) ?? dbUser.name ?? session.user.name ?? ''
+        session.user.avatarUrl = profile?.avatarUrl ?? (token.avatarUrl as string) ?? dbUser.image ?? session.user.image ?? ''
       }
       return session
     },

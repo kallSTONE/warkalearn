@@ -78,11 +78,14 @@ export default function ReviewerLayout({ children }: { children: React.ReactNode
 
                 <div className="p-4 border-t border-sidebar-border space-y-2 bg-sidebar">
                     <Button
+                        asChild
                         variant="ghost"
                         className="relative w-full flex items-center justify-center group-hover:justify-start text-sidebar-foreground transition-all duration-200 rounded-md hover:bg-muted/30 hover:text-primary before:absolute before:left-0 before:top-0 before:h-full before:w-1 before:bg-transparent hover:before:bg-primary"
                     >
-                        <Settings size={20} className="flex-shrink-0" />
-                        <span className="ml-3 hidden group-hover:inline-block whitespace-nowrap">Settings</span>
+                        <Link href="/settings">
+                            <Settings size={20} className="flex-shrink-0" />
+                            <span className="ml-3 hidden group-hover:inline-block whitespace-nowrap">Settings</span>
+                        </Link>
                     </Button>
 
                     <Button

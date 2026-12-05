@@ -76,7 +76,7 @@ export function UserNav() {
         </DropdownMenuGroup> 
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
-          <TransitionLink href="/dashboard/" className="flex w-full cursor-pointer">
+          <TransitionLink href="/settings" className="flex w-full cursor-pointer">
             <Settings className="mr-2 h-4 w-4" />
             <span>Settings</span>
           </TransitionLink>

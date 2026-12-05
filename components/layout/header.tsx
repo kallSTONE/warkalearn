@@ -8,9 +8,8 @@ import { Button, buttonVariants } from '@/components/ui/button'
 import Image from 'next/image'
 import {
   GraduationCap, BookOpen, Users, ShoppingBag,
-  Menu, X, Sun, Moon, ChevronDown, Check, ShoppingCart
+  Menu, X, ChevronDown, Check, ShoppingCart
 } from 'lucide-react'
-import { useTheme } from 'next-themes'
 import { useSupabase } from '@/components/providers/supabase-provider'
 import { UserNav } from '@/components/user-nav'
 import Lg from '@/public/assets/images/warkalogo.png'
@@ -43,35 +42,6 @@ const baseNavigation = [
   { id: 'about', labelKey: 'nav.about', fallback: 'About', href: '/about' },
   { id: 'my-account', labelKey: 'nav.myAccount', fallback: 'My Account', href: '/dashboard' },
 ]
-
-function ThemeToggleButton() {
-  const { resolvedTheme, setTheme } = useTheme()
-  const [mounted, setMounted] = useState(false)
-
-  useEffect(() => setMounted(true), [])
-
-  // Avoid hydration mismatch by not rendering until mounted
-  if (!mounted) {
-    return (
-      <Button variant="ghost" size="icon" aria-label="Toggle theme" className="opacity-0 pointer-events-none">
-        <Sun className="h-5 w-5" />
-      </Button>
-    )
-  }
-
-  const isDark = resolvedTheme === 'dark'
-
-  return (
-    <Button
-      variant="ghost"
-      size="icon"
-      aria-label="Toggle theme"
-      onClick={() => setTheme(isDark ? 'light' : 'dark')}
-    >
-      {isDark ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
-    </Button>
-  )
-}
 
 export default function Header() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
@@ -284,8 +254,6 @@ export default function Header() {
               ))}
             </DropdownMenuContent>
           </DropdownMenu>
-          <ThemeToggleButton />
-
           {user ? (
             <UserNav />
           ) : (
@@ -381,7 +349,6 @@ export default function Header() {
                         ))}
                       </DropdownMenuContent>
                     </DropdownMenu>
-                    <ThemeToggleButton />
                   </div>
 
                   {user ? (

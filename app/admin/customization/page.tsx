@@ -35,7 +35,7 @@ const emptyForm: SiteSettingsForm = {
     heroCtaText: "",
     heroCtaLink: "",
     heroVideoId: "",
-    defaultTheme: "dark",
+    defaultTheme: "light",
 }
 
 const normalizeYouTubeId = (value: string) => {
@@ -89,7 +89,7 @@ export default function AdminCustomizationPage() {
                     heroCtaText: data.hero_cta_text ?? "",
                     heroCtaLink: data.hero_cta_link ?? "",
                     heroVideoId: data.hero_video_id ?? "",
-                    defaultTheme: data.default_theme ?? "dark",
+                    defaultTheme: data.default_theme ?? "light",
                 })
             }
 

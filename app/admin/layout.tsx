@@ -138,9 +138,9 @@ export default function AdminLayout({
               <Button
                 asChild
                 variant="ghost"
-                className={navButtonClassName(isActiveRoute("/admin/customization"))}
+                className={navButtonClassName(pathname === "/settings")}
               >
-                <TransitionLink href="/admin/customization" onClick={() => setMobileNavOpen(false)}>
+                <TransitionLink href="/settings" onClick={() => setMobileNavOpen(false)}>
                   <Settings size={18} className="mr-2 flex-shrink-0" />
                   <span>Settings</span>
                 </TransitionLink>
@@ -209,7 +209,7 @@ export default function AdminLayout({
               before:bg-transparent hover:before:bg-primary
             `}
           >
-            <TransitionLink href="/admin/customization">
+            <TransitionLink href="/settings">
               <Settings size={20} className="flex-shrink-0" />
               <span className="overflow-hidden whitespace-nowrap text-sm font-medium opacity-0 max-w-0 transition-all duration-500 ease-in-out group-hover:opacity-100 group-hover:max-w-[180px]">
                 Settings

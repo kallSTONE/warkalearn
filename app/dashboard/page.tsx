@@ -189,7 +189,7 @@ export default function DashboardPage() {
             <TransitionLink href="/learn">{t('dashboard.viewCourses', 'View Courses')}</TransitionLink>
           </Button>
           <Button className="flex-1 md:flex-none" asChild>
-            <TransitionLink href="/dashboard/settings">{t('dashboard.editProfile', 'Edit Profile')}</TransitionLink>
+            <TransitionLink href="/settings">{t('dashboard.editProfile', 'Settings')}</TransitionLink>
           </Button>
         </div>
       </div>

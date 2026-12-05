@@ -4,6 +4,7 @@ import { createContext, useContext, useEffect, useState, useCallback } from 'rea
 import { useToast } from '@/hooks/use-toast'
 import { supabase } from '@/lib/supabase'
 import { signIn as nextAuthSignIn, signOut as nextAuthSignOut, getSession } from 'next-auth/react'
+import { useTheme } from 'next-themes'
 
 type UserRole = 'student' | 'mentor' | 'admin' | 'reviewer'
 
@@ -50,6 +51,7 @@ export function SupabaseProvider({
   const [user, setUser] = useState<SupabaseUser | null>(null)
   const [loading, setLoading] = useState(true)
   const { toast } = useToast()
+  const { setTheme } = useTheme()
 
   const refreshUser = useCallback(async () => {
     try {
@@ -78,6 +80,23 @@ export function SupabaseProvider({
   useEffect(() => {
     void refreshUser()
   }, [refreshUser])
+
+  useEffect(() => {
+    if (loading) return
+    if (!user) {
+      if (typeof window !== 'undefined') {
+        localStorage.removeItem('theme')
+      }
+      setTheme('light')
+      return
+    }
+    if (typeof window !== 'undefined') {
+      const savedUserTheme = localStorage.getItem(`theme_user_${user.id}`)
+      if (savedUserTheme) {
+        setTheme(savedUserTheme)
+      }
+    }
+  }, [loading, user, setTheme])
 
   const signIn = async (email: string, password: string) => {
     try {
@@ -200,6 +219,10 @@ export function SupabaseProvider({
     try {
       await nextAuthSignOut({ redirect: false })
       setUser(null)
+      if (typeof window !== 'undefined') {
+        localStorage.removeItem('theme')
+      }
+      setTheme('light')
 
       toast({
         title: 'Signed out',
