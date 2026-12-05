@@ -118,6 +118,8 @@ export default function ShopPage() {
     return next
   }, [products, search, selectedCategory, sortMode])
 
+  const isNonStudent = Boolean(user && (user.user_metadata?.role ?? 'student').toLowerCase() !== 'student')
+
   const handleAddToCart = async (productId: string) => {
     if (!user) {
       setPostLoginRedirect('/shop')
@@ -126,6 +128,15 @@ export default function ShopPage() {
         description: 'Please log in or sign up to add products to your cart.',
       })
       router.push('/login')
+      return
+    }
+
+    if (isNonStudent) {
+      toast({
+        title: 'Student account required',
+        description: 'Log in with your student account to learn or access resources.',
+        variant: 'destructive',
+      })
       return
     }
 
@@ -146,6 +157,14 @@ export default function ShopPage() {
   }
 
   const handleCheckoutConfirm = async () => {
+    if (isNonStudent) {
+      toast({
+        title: 'Student account required',
+        description: 'Log in with your student account to learn or access resources.',
+        variant: 'destructive',
+      })
+      return
+    }
     setCheckingOut(true)
 
     try {
@@ -301,7 +320,12 @@ export default function ShopPage() {
           ) : (
             <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
               {filteredProducts.map((product) => (
-                <ProductCard key={product.id} product={product} onAddToCart={handleAddToCart} />
+                <ProductCard
+                  key={product.id}
+                  product={product}
+                  onAddToCart={handleAddToCart}
+                  isNonStudent={isNonStudent}
+                />
               ))}
             </div>
           )}
@@ -341,9 +365,11 @@ export default function ShopPage() {
 function ProductCard({
   product,
   onAddToCart,
+  isNonStudent,
 }: {
   product: ShopProduct
   onAddToCart: (productId: string) => Promise<void>
+  isNonStudent: boolean
 }) {
   const price = Number(product.price_etb)
   const rating = Number(product.rating)
@@ -397,12 +423,21 @@ function ProductCard({
         <Badge variant="outline">{product.category}</Badge>
       </CardContent>
 
-      <CardFooter className="flex items-center justify-between gap-2">
-        <div className="text-lg font-bold">{formatEthiopianBirr(price)}</div>
-        <Button size="sm" className="flex items-center gap-1" onClick={() => onAddToCart(product.id)}>
-          <ShoppingCart className="h-4 w-4" />
-          Add to Cart
-        </Button>
+      <CardFooter className="flex flex-col items-stretch gap-2">
+        <div className="flex items-center justify-between gap-2">
+          <div className="text-lg font-bold">{formatEthiopianBirr(price)}</div>
+          {!isNonStudent && (
+            <Button size="sm" className="flex items-center gap-1" onClick={() => onAddToCart(product.id)}>
+              <ShoppingCart className="h-4 w-4" />
+              Add to Cart
+            </Button>
+          )}
+        </div>
+        {isNonStudent && (
+          <div className="rounded-md border border-amber-500/40 bg-amber-500/10 p-2 text-center text-xs font-medium text-amber-800 dark:text-amber-200">
+            Log in with your student account to learn or access resources.
+          </div>
+        )}
       </CardFooter>
     </Card>
   )

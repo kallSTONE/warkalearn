@@ -17,8 +17,11 @@ import { useSupabase } from '@/components/providers/supabase-provider'
 export function CourseDetails() {
     const { slug: rawSlug } = useParams()
     const slug = Array.isArray(rawSlug) ? rawSlug[0] : rawSlug
+    const router = useRouter()
+    const { user } = useSupabase()
     const [course, setCourse] = useState<Course | null>(null)
     const [loading, setLoading] = useState(true)
+    const isNonStudent = Boolean(user && (user.user_metadata?.role ?? 'student').toLowerCase() !== 'student')
 
     useEffect(() => {
         if (!slug) return
@@ -114,10 +117,8 @@ export function CourseDetails() {
     if (!course)
         return <p className="text-center mt-10">loading...</p>
 
-    const router = useRouter()
-    const { user } = useSupabase()
-
     const handleEnrollClick = () => {
+        if (isNonStudent) return
         const courseSlug = course.slug
 
         if (!user) {
@@ -242,9 +243,15 @@ export function CourseDetails() {
                     </div>
                 )}
 
-                <Button onClick={handleEnrollClick} className="w-full mt-4 shadow-[0px_1px_5px_rgba(255,255,0,0.5)]">
-                    <h3 className='bold tx-xl'>አሁን ይመዘገቡ</h3>
-                </Button> 
+                {isNonStudent ? (
+                    <div className="mt-4 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-center text-sm font-medium text-amber-800 dark:text-amber-200">
+                        Log in with your student account to learn or access resources.
+                    </div>
+                ) : (
+                    <Button onClick={handleEnrollClick} className="w-full mt-4 shadow-[0px_1px_5px_rgba(255,255,0,0.5)]">
+                        <h3 className='bold tx-xl'>አሁን ይመዘገቡ</h3>
+                    </Button>
+                )} 
             </div> 
  
             {loading && ( 

@@ -45,6 +45,7 @@ type CoursePerformance = {
   completion: number
   rating: number
   enrollments: number
+  revenue?: number
 }
 
 type DistributionPoint = {
@@ -285,6 +286,9 @@ export default function AnalyticsPage() {
                   <span className="font-medium text-foreground">{course.name}</span>
                   <span className="text-sm text-muted-foreground">
                     {course.completion}% • {course.rating} ⭐
+                    {typeof course.revenue === "number" && course.revenue > 0
+                      ? ` • ETB ${course.revenue.toLocaleString()}`
+                      : ""}
                   </span>
                 </div>
                 <div className="grid gap-3 md:grid-cols-2">

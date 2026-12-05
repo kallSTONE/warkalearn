@@ -85,7 +85,7 @@ export default function OrdersPage() {
             if (!res.ok) {
                 throw new Error(json?.error || 'Failed to load orders.')
             }
-            setItems((json.enrollments || []).filter((row: PaidEnrollment) => row.course?.is_paid))
+            setItems((json.enrollments || []).filter((row: PaidEnrollment) => Boolean(row.course?.is_paid) || Number(row.amount_paid ?? 0) > 0))
             setShopOrders(json.shopOrders || [])
         } catch (err: any) {
             console.error('Error loading orders:', err)

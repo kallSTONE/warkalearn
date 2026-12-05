@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { db, ensureSchemaSynced } from '@/db'
 import { shopCartItems, shopProducts } from '@/db/schema'
-import { authenticateRequest } from '@/lib/server/api-auth'
+import { authenticateRequest, requireStudentRequest } from '@/lib/server/api-auth'
 import { eq, and, desc } from 'drizzle-orm'
 
 export const dynamic = 'force-dynamic'
@@ -33,6 +33,16 @@ export async function GET(request: Request) {
   await ensureSchemaSynced()
   const authResult = await authenticateRequest(request)
   if (!authResult.ok) return authResult.response
+
+  if ((authResult.context.role ?? '').toLowerCase() !== 'student') {
+    return NextResponse.json(
+      { data: [] },
+      {
+        status: 200,
+        headers: { 'Cache-Control': 'no-store, max-age=0' },
+      }
+    )
+  }
 
   try {
     const userId = authResult.context.userId
@@ -72,7 +82,10 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   await ensureSchemaSynced()
-  const authResult = await authenticateRequest(request)
+  const authResult = await requireStudentRequest(
+    request,
+    'Log in with your student account to purchase products.'
+  )
   if (!authResult.ok) return authResult.response
 
   try {
@@ -124,7 +137,10 @@ export async function POST(request: Request) {
 
 export async function PATCH(request: Request) {
   await ensureSchemaSynced()
-  const authResult = await authenticateRequest(request)
+  const authResult = await requireStudentRequest(
+    request,
+    'Log in with your student account to purchase products.'
+  )
   if (!authResult.ok) return authResult.response
 
   try {
@@ -168,7 +184,10 @@ export async function PATCH(request: Request) {
 
 export async function DELETE(request: Request) {
   await ensureSchemaSynced()
-  const authResult = await authenticateRequest(request)
+  const authResult = await requireStudentRequest(
+    request,
+    'Log in with your student account to purchase products.'
+  )
   if (!authResult.ok) return authResult.response
 
   try {

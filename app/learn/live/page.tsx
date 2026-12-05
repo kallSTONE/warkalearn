@@ -62,6 +62,7 @@ export default function LiveClassesPage() {
   const searchParams = useSearchParams()
   const focusSlug = searchParams.get("focus")
   const { user, loading: authLoading } = useSupabase()
+  const isNonStudent = Boolean(user && (user.user_metadata?.role ?? "student").toLowerCase() !== "student")
   const { locale } = useLanguage()
   const { toast } = useToast()
   const t = (key: string, fallback?: string) => translate(locale, key, fallback)
@@ -125,6 +126,15 @@ export default function LiveClassesPage() {
       return
     }
 
+    if (isNonStudent) {
+      toast({
+        title: "Student account required",
+        description: "Log in with your student account to learn or access resources.",
+        variant: "destructive",
+      })
+      return
+    }
+
     const existing = registrationMap.get(liveClass.id)
     if (existing) {
       toast({
@@ -139,7 +149,7 @@ export default function LiveClassesPage() {
   }
 
   const submitRegistration = async () => {
-    if (!selectedClass || !user) return
+    if (!selectedClass || !user || isNonStudent) return
 
     setSubmitting(true)
     try {
@@ -296,7 +306,11 @@ export default function LiveClassesPage() {
                       </div>
                     </CardContent>
                     <CardContent className="pt-0">
-                      {reserved ? (
+                      {isNonStudent ? (
+                        <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-center text-xs font-medium text-amber-800 dark:text-amber-200">
+                          Log in with your student account to learn or access resources.
+                        </div>
+                      ) : reserved ? (
                         <Button className="w-full" variant="outline" asChild>
                           <TransitionLink href="/dashboard">{t('liveClasses.viewSchedule', 'View in dashboard')}</TransitionLink>
                         </Button>
@@ -326,6 +340,10 @@ export default function LiveClassesPage() {
                   <Button className="mt-4" asChild>
                     <TransitionLink href="/register">{t('auth.signup', 'Open account')}</TransitionLink>
                   </Button>
+                </div>
+              ) : isNonStudent ? (
+                <div className="rounded-xl border border-dashed border-amber-500/40 bg-amber-500/10 p-5 text-center text-sm font-medium text-amber-800 dark:text-amber-200">
+                  Log in with your student account to learn or access resources.
                 </div>
               ) : upcomingRegistrations.length === 0 ? (
                 <div className="rounded-xl border border-dashed p-5 text-center text-sm text-muted-foreground">

@@ -89,6 +89,7 @@ type CoursePerformance = {
   completion: number
   rating: number
   enrollments: number
+  revenue?: number
 }
 
 type OverviewResponse = {
@@ -280,7 +281,7 @@ export default function DashboardPage() {
         </TabsList>
 
         <TabsContent value="overview" className="space-y-6 mt-0">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 md:gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4 md:gap-6">
             {overview.dashboard.stats.map((stat, index) => (
               <Card key={index} className="bg-card border-border/80 shadow-sm">
                 <CardHeader className="pb-3">
@@ -452,6 +453,9 @@ export default function DashboardPage() {
                         <span className="font-medium text-foreground">{course.name}</span>
                         <span className="text-sm text-muted-foreground">
                           {course.completion}% • {course.rating} ⭐
+                          {typeof course.revenue === "number" && course.revenue > 0
+                            ? ` • ETB ${course.revenue.toLocaleString()}`
+                            : ""}
                         </span>
                       </div>
                       <div className="grid gap-4 md:grid-cols-2">

@@ -36,6 +36,7 @@ export default async function EnrollPage({ params }: { params: { slug: string } 
         hero_image: course.heroImage || '/assets/images/default.jpg',
         estimated_hours: course.estimatedHours || 0,
         is_paid: Boolean(course.isPaid),
+        price: course.price !== null && course.price !== undefined ? Number(course.price) : null,
         course_media: course.media || [],
         lessons: (course.lessons || []).map((lesson) => ({
           ...lesson,

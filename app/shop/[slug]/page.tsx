@@ -22,6 +22,7 @@ export default function ProductDetailPage() {
   const router = useRouter()
   const slug = params?.slug
   const { user } = useSupabase()
+  const isNonStudent = Boolean(user && (user.user_metadata?.role ?? 'student').toLowerCase() !== 'student')
   const { toast } = useToast()
 
   const [product, setProduct] = useState<ShopProduct | null>(null)
@@ -78,6 +79,15 @@ export default function ProductDetailPage() {
       return
     }
 
+    if (isNonStudent) {
+      toast({
+        title: 'Student account required',
+        description: 'Log in with your student account to learn or access resources.',
+        variant: 'destructive',
+      })
+      return
+    }
+
     try {
       await addItem(product.id, quantity)
       toast({
@@ -95,6 +105,14 @@ export default function ProductDetailPage() {
   }
 
   const handleCheckoutConfirm = async () => {
+    if (isNonStudent) {
+      toast({
+        title: 'Student account required',
+        description: 'Log in with your student account to learn or access resources.',
+        variant: 'destructive',
+      })
+      return
+    }
     setCheckingOut(true)
 
     try {
@@ -152,10 +170,12 @@ export default function ProductDetailPage() {
           </Link>
         </Button>
 
-        <Button variant="outline" onClick={() => setCartOpen(true)}>
-          <ShoppingCart className="mr-2 h-4 w-4" />
-          Cart ({totals.items})
-        </Button>
+        {!isNonStudent && (
+          <Button variant="outline" onClick={() => setCartOpen(true)}>
+            <ShoppingCart className="mr-2 h-4 w-4" />
+            Cart ({totals.items})
+          </Button>
+        )}
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[1.2fr_1fr]">
@@ -208,32 +228,38 @@ export default function ProductDetailPage() {
               </div>
             </div>
 
-            <div className="mt-6 flex flex-col gap-4 sm:flex-row sm:items-center">
-              <div className="inline-flex w-full sm:w-auto items-center rounded-md border">
-                <Button
-                  type="button"
-                  variant="ghost"
-                  className="rounded-r-none"
-                  onClick={() => setQuantity((current) => Math.max(1, current - 1))}
-                >
-                  -
-                </Button>
-                <span className="min-w-10 text-center">{quantity}</span>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  className="rounded-l-none"
-                  onClick={() => setQuantity((current) => Math.min(product.stock_quantity || 1, current + 1))}
-                >
-                  +
+            {isNonStudent ? (
+              <div className="mt-6 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-center text-sm font-medium text-amber-800 dark:text-amber-200">
+                Log in with your student account to learn or access resources.
+              </div>
+            ) : (
+              <div className="mt-6 flex flex-col gap-4 sm:flex-row sm:items-center">
+                <div className="inline-flex w-full sm:w-auto items-center rounded-md border">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    className="rounded-r-none"
+                    onClick={() => setQuantity((current) => Math.max(1, current - 1))}
+                  >
+                    -
+                  </Button>
+                  <span className="min-w-10 text-center">{quantity}</span>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    className="rounded-l-none"
+                    onClick={() => setQuantity((current) => Math.min(product.stock_quantity || 1, current + 1))}
+                  >
+                    +
+                  </Button>
+                </div>
+
+                <Button className="w-full sm:flex-1" onClick={handleAddToCart}>
+                  <ShoppingCart className="mr-2 h-4 w-4" />
+                  Add to Cart
                 </Button>
               </div>
-
-              <Button className="w-full sm:flex-1" onClick={handleAddToCart}>
-                <ShoppingCart className="mr-2 h-4 w-4" />
-                Add to Cart
-              </Button>
-            </div>
+            )}
 
             <p className="mt-3 text-xs text-muted-foreground">
               Demo checkout enabled. Real payment gateway is not connected yet.

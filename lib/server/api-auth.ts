@@ -76,3 +76,26 @@ export async function requireAdminRequest(request?: Request): Promise<AuthSucces
 
     return authResult
 }
+
+export async function requireStudentRequest(
+    request?: Request,
+    message = 'Log in with your student account to learn or access resources.'
+): Promise<AuthSuccess | AuthFailure> {
+    const authResult = await authenticateRequest(request)
+
+    if (!authResult.ok) {
+        return authResult
+    }
+
+    if ((authResult.context.role ?? '').toLowerCase() !== 'student') {
+        return {
+            ok: false,
+            response: NextResponse.json(
+                { error: message },
+                { status: 403 }
+            ),
+        }
+    }
+
+    return authResult
+}

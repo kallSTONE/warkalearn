@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { authenticateRequest } from '@/lib/server/api-auth'
+import { requireStudentRequest } from '@/lib/server/api-auth'
 import { redeemReferralRewardCode } from '@/lib/referrals'
 
 export const dynamic = 'force-dynamic'
@@ -7,7 +7,10 @@ export const revalidate = 0
 export const fetchCache = 'force-no-store'
 
 export async function POST(request: Request) {
-  const authResult = await authenticateRequest(request)
+  const authResult = await requireStudentRequest(
+    request,
+    'Log in with your student account to learn or access resources.'
+  )
   if (!authResult.ok) return authResult.response
 
   try {

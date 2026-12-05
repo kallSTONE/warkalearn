@@ -26,6 +26,8 @@ interface Course {
   rating: number
   featured?: boolean
   estimated_hours?: number
+  is_paid?: boolean
+  price?: number | null
 }
 
 export default function CoursesPage() {
@@ -65,6 +67,8 @@ export default function CoursesPage() {
       students: c.students || 0,
       rating: c.rating || 0,
       featured: c.featured ?? false,
+      is_paid: Boolean(c.is_paid ?? c.isPaid),
+      price: c.price !== null && c.price !== undefined ? Number(c.price) : null,
     }
   }
 
@@ -563,11 +567,18 @@ function CourseCard({ course }: CourseCardProps) {
         />
 
         <Badge className="absolute top-3 left-3">{course.category}</Badge>
-        {course.featured && (
-          <Badge variant="secondary" className="absolute top-3 right-3">
-            {t('learn.badge.featured', 'Featured')}
+        <div className="absolute top-3 right-3 flex items-center gap-1.5">
+          {course.featured && (
+            <Badge variant="secondary">
+              {t('learn.badge.featured', 'Featured')}
+            </Badge>
+          )}
+          <Badge variant={course.is_paid && Number(course.price ?? 0) > 0 ? 'default' : 'secondary'}>
+            {course.is_paid && Number(course.price ?? 0) > 0
+              ? `ETB ${Number(course.price).toLocaleString()}`
+              : t('learn.badge.free', 'Free')}
           </Badge>
-        )}
+        </div>
       </div>
 
       <CardHeader className="pb-2">

@@ -10,6 +10,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Input } from "@/components/ui/input"
 import { ArrowRight, BookOpen, Clock, CreditCard, Layers, Loader2, ShieldCheck, Star, Users, CheckCircle2 } from "lucide-react"
 import { useLanguage } from "@/components/providers/language-provider"
+import { useSupabase } from "@/components/providers/supabase-provider"
 
 interface ProgramCourseRow {
     sort_order: number | null
@@ -53,6 +54,8 @@ export default function ProgramDetailPage() {
     const [loading, setLoading] = useState(true)
     const [showPaymentModal, setShowPaymentModal] = useState(false)
     const { t } = useLanguage()
+    const { user } = useSupabase()
+    const isNonStudent = Boolean(user && (user.user_metadata?.role ?? "student").toLowerCase() !== "student")
 
     useEffect(() => {
         if (!programSlug) return
@@ -115,7 +118,7 @@ export default function ProgramDetailPage() {
     const requiredCount = programCourses.filter((row) => row.is_required).length
 
     const handleStartProgram = () => {
-        if (!firstCourseSlug) return
+        if (!firstCourseSlug || isNonStudent) return
         setShowPaymentModal(true)
     }
 
@@ -195,13 +198,19 @@ export default function ProgramDetailPage() {
                             </div>
                         </CardContent>
                         <CardFooter className="flex flex-col gap-3">
-                            {firstCourseSlug && (
-                                <Button className="w-full" onClick={handleStartProgram}>
-                                    <span className="flex items-center justify-center gap-2">
-                                        {t('programDetail.action.startProgram', 'Start program')}
-                                        <ArrowRight className="h-4 w-4" />
-                                    </span>
-                                </Button>
+                            {isNonStudent ? (
+                                <div className="w-full rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-center text-sm font-medium text-amber-800 dark:text-amber-200">
+                                    Log in with your student account to learn or access resources.
+                                </div>
+                            ) : (
+                                firstCourseSlug && (
+                                    <Button className="w-full" onClick={handleStartProgram}>
+                                        <span className="flex items-center justify-center gap-2">
+                                            {t('programDetail.action.startProgram', 'Start program')}
+                                            <ArrowRight className="h-4 w-4" />
+                                        </span>
+                                    </Button>
+                                )
                             )}
                             <Button asChild variant="outline" className="w-full">
                                 <TransitionLink href="/learn/programs">{t('programDetail.backToPrograms', 'Back to programs')}</TransitionLink>

@@ -74,6 +74,7 @@ type CoursePerformance = {
   completion: number
   rating: number
   enrollments: number
+  revenue: number
 }
 
 type OverviewResponse = {
@@ -389,15 +390,18 @@ export async function GET(request: Request) {
       }
     })
 
+    const getEnrollmentRevenueAmount = (enrollment: EnrollmentRow) => {
+      if (enrollment.amount_paid !== null && enrollment.amount_paid !== undefined) {
+        const numericPaid = Number(enrollment.amount_paid)
+        return Number.isFinite(numericPaid) ? numericPaid : 0
+      }
+      return courseById.get(enrollment.course_id)?.price ?? 0
+    }
+
     const paidCourseEnrollments = allEnrollments.filter((enrollment) => {
       const course = courseById.get(enrollment.course_id)
-      return course?.is_paid === true
+      return getEnrollmentRevenueAmount(enrollment) > 0 || course?.is_paid === true
     })
-
-    const getEnrollmentRevenueAmount = (enrollment: EnrollmentRow) => {
-      const coursePrice = courseById.get(enrollment.course_id)?.price ?? 0
-      return Number(enrollment.amount_paid ?? coursePrice)
-    }
 
     paidOrders.forEach((order) => {
       const monthKey = getMonthKey(order.created_at)
@@ -499,10 +503,12 @@ export async function GET(request: Request) {
       .sort((a, b) => new Date(b.enrolled_at ?? 0).getTime() - new Date(a.enrolled_at ?? 0).getTime())
       .slice(0, 5)
       .forEach((enrollment) => {
+        const paidAmount = getEnrollmentRevenueAmount(enrollment)
+        const courseTitle = courseById.get(enrollment.course_id)?.title || 'Course'
         dashboardRecentPool.push({
           id: `enrollment-${enrollment.id}`,
-          action: 'New enrollment',
-          detail: courseById.get(enrollment.course_id)?.title || 'Course',
+          action: paidAmount > 0 ? 'Paid enrollment' : 'New enrollment',
+          detail: paidAmount > 0 ? `${courseTitle} (ETB ${paidAmount.toLocaleString()})` : courseTitle,
           at: enrollment.enrolled_at,
         })
       })
@@ -672,15 +678,20 @@ export async function GET(request: Request) {
           const progress = progressById.get(enrollment.progress_id ?? '') ?? progressByEnrollmentId.get(enrollment.id)
           return progress?.completed === true || (typeof progress?.progress_percentage === 'number' && progress.progress_percentage >= 100)
         }).length
+        const courseTotalRevenue = courseEnrollments.reduce(
+          (sum, enrollment) => sum + getEnrollmentRevenueAmount(enrollment),
+          0
+        )
 
         return {
           name: course.title,
           completion: courseEnrollments.length > 0 ? Math.round((completedForCourse / courseEnrollments.length) * 100) : 0,
           rating: typeof course.rating === 'number' ? Number(course.rating.toFixed(1)) : 0,
           enrollments: courseEnrollments.length,
+          revenue: Math.round(courseTotalRevenue),
         }
       })
-      .sort((a, b) => b.enrollments - a.enrollments)
+      .sort((a, b) => b.enrollments - a.enrollments || b.revenue - a.revenue)
       .slice(0, 5)
 
     const memberRoleCounts: Record<string, number> = {}
@@ -700,6 +711,22 @@ export async function GET(request: Request) {
       const displayStatus = status === 'paid' ? 'Paid' : capitalize(status)
       paymentStatusCounts[displayStatus] = (paymentStatusCounts[displayStatus] || 0) + 1
     })
+
+    paidCourseEnrollments.forEach((enrollment) => {
+      if (getEnrollmentRevenueAmount(enrollment) > 0) {
+        paymentStatusCounts['Paid'] = (paymentStatusCounts['Paid'] || 0) + 1
+      }
+    })
+
+    paidLiveClassRegistrations.forEach((registration) => {
+      const status = (registration.payment_status || 'paid').toLowerCase()
+      const displayStatus = status === 'paid' ? 'Paid' : capitalize(status)
+      paymentStatusCounts[displayStatus] = (paymentStatusCounts[displayStatus] || 0) + 1
+    })
+
+    const totalRevenue = shopRevenue + courseRevenue + liveClassRevenue
+    const totalRevenueThisMonth = shopRevenueThisMonth + courseRevenueThisMonth + liveClassRevenueThisMonth
+    const totalRevenuePrevMonth = shopRevenuePrevMonth + courseRevenuePrevMonth + liveClassRevenuePrevMonth
 
     const analyticsStats: DashboardStat[] = [
       {
@@ -757,10 +784,16 @@ export async function GET(request: Request) {
         icon: '📚',
       },
       {
-        label: 'Live Class Revenue',
-        value: `ETB ${Math.round(liveClassRevenue).toLocaleString()}`,
-        change: formatPercentChange(liveClassRevenueThisMonth, liveClassRevenuePrevMonth),
-        icon: '🎥',
+        label: 'Total Revenue',
+        value: `ETB ${Math.round(totalRevenue).toLocaleString()}`,
+        change: formatPercentChange(totalRevenueThisMonth, totalRevenuePrevMonth),
+        icon: '💵',
+      },
+      {
+        label: 'Course Revenue',
+        value: `ETB ${Math.round(courseRevenue).toLocaleString()}`,
+        change: formatPercentChange(courseRevenueThisMonth, courseRevenuePrevMonth),
+        icon: '💰',
       },
       {
         label: 'Shop Revenue',
@@ -769,10 +802,10 @@ export async function GET(request: Request) {
         icon: '🛍️',
       },
       {
-        label: 'Course Revenue',
-        value: `ETB ${Math.round(courseRevenue).toLocaleString()}`,
-        change: formatPercentChange(courseRevenueThisMonth, courseRevenuePrevMonth),
-        icon: '💰',
+        label: 'Live Class Revenue',
+        value: `ETB ${Math.round(liveClassRevenue).toLocaleString()}`,
+        change: formatPercentChange(liveClassRevenueThisMonth, liveClassRevenuePrevMonth),
+        icon: '🎥',
       },
     ]
 

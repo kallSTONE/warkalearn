@@ -19,7 +19,6 @@ import {
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Loader2, CreditCard, ShieldCheck, CheckCircle2 } from 'lucide-react'
-import { useSupabase } from '@/components/providers/supabase-provider'
 import { useLanguage } from '@/components/providers/language-provider'
 
 interface Course {
@@ -47,7 +46,6 @@ export default function PaymentModal({
   onPaymentSuccess,
   onRewardCodeSuccess,
 }: PaymentModalProps) {
-  const { supabase } = useSupabase()
   const { t } = useLanguage()
   const [step, setStep] = useState<'review' | 'payment' | 'processing' | 'success'>('review')
   const [showHalfPriceModal, setShowHalfPriceModal] = useState(false)
@@ -57,7 +55,8 @@ export default function PaymentModal({
   const [selectedMethod, setSelectedMethod] = useState<'telebirr' | 'chappa' | 'cbe-mobile' | 'cbe-birr'>(
     'telebirr'
   )
-  const priceETB = Number(course.price ?? 3000)
+  const parsedCoursePrice = course.price !== null && course.price !== undefined ? Number(course.price) : NaN
+  const priceETB = Number.isFinite(parsedCoursePrice) && parsedCoursePrice >= 0 ? parsedCoursePrice : 3000
   const formattedPrice = new Intl.NumberFormat('en-ET', {
     style: 'currency',
     currency: 'ETB',
@@ -104,21 +103,12 @@ export default function PaymentModal({
     setIsRedeemingCode(true)
 
     try {
-      const {
-        data: { session },
-      } = await supabase.auth.getSession()
-
-      const accessToken = session?.access_token
-      if (!accessToken) {
-        throw new Error(t('payment.error.missingToken', 'Missing session token.'))
-      }
-
       const response = await fetch('/api/referrals/reward-codes/redeem', {
         method: 'POST',
         headers: {
-          Authorization: `Bearer ${accessToken}`,
           'Content-Type': 'application/json',
         },
+        credentials: 'same-origin',
         cache: 'no-store',
         body: JSON.stringify({
           code: normalizedCode,

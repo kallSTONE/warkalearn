@@ -98,6 +98,8 @@ export default function EnrollClient({ slug, initialCourse }: { slug: string; in
   const [showPaymentModal, setShowPaymentModal] = useState(false)
   const [showConfirmModal, setShowConfirmModal] = useState(false)
   const [isEnrolled, setIsEnrolled] = useState(false)
+  const [errorMessage, setErrorMessage] = useState<string | null>(null)
+  const isNonStudent = Boolean(user && (user.user_metadata?.role ?? 'student').toLowerCase() !== 'student')
   const { t } = useLanguage()
 
   // Fetch course data
@@ -216,7 +218,7 @@ export default function EnrollClient({ slug, initialCourse }: { slug: string; in
   // Check existing enrollment so we can show a Go To Course CTA immediately
   useEffect(() => {
     const checkEnrollment = async () => {
-      if (!user || !course) return
+      if (!user || !course || isNonStudent) return
       try {
         const res = await fetch(`/api/enroll?courseId=${course.id}`)
         if (res.ok) {
@@ -229,7 +231,7 @@ export default function EnrollClient({ slug, initialCourse }: { slug: string; in
       }
     }
     checkEnrollment()
-  }, [user, course])
+  }, [user, course, isNonStudent])
 
 
   const handleEnroll = async (amountPaid?: number) => {
@@ -240,7 +242,14 @@ export default function EnrollClient({ slug, initialCourse }: { slug: string; in
       return
     }
 
+    if (isNonStudent) {
+      setErrorMessage('Log in with your student account to learn or access resources.')
+      setStatus("error")
+      return
+    }
+
     if (!course) return
+    setErrorMessage(null)
     setStatus("checking")
 
     try {
@@ -273,6 +282,7 @@ export default function EnrollClient({ slug, initialCourse }: { slug: string; in
       }, 2000)
     } catch (error: any) {
       console.error("Enrollment failed:", error)
+      setErrorMessage(error?.message || null)
       setStatus("error")
     }
   }
@@ -289,8 +299,10 @@ export default function EnrollClient({ slug, initialCourse }: { slug: string; in
       return
     }
 
+    if (isNonStudent) return
     if (!course) return
 
+    setErrorMessage(null)
     setStatus("checking")
 
     try {
@@ -555,7 +567,11 @@ export default function EnrollClient({ slug, initialCourse }: { slug: string; in
               <div className="text-sm text-muted-foreground">Price</div>
               <div className="text-lg font-semibold">{course.is_paid ? formatEthiopianBirr(course.price ?? 3000) : 'Free'}</div>
             </div>
-            {isEnrolled ? (
+            {isNonStudent ? (
+              <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-center text-sm font-medium text-amber-800 dark:text-amber-200">
+                Log in with your student account to learn or access resources.
+              </div>
+            ) : isEnrolled ? (
               <Button
                 onClick={() => {
                   startLoading()
@@ -566,34 +582,28 @@ export default function EnrollClient({ slug, initialCourse }: { slug: string; in
                 {t('enroll.action.continueCourse', 'Continue to Course')}
               </Button>
             ) : (
-              (!user || user?.user_metadata?.role === 'student') && (
-                <Button
-                  onClick={handleEnrollClick}
-                  className="w-full text-lg font-semibold shadow-[0_2px_8px_rgba(37,99,235,0.4)]"
-                  disabled={status === "checking"}
-                >
-                  {status === "checking" && (user?.user_metadata?.role === 'student') ? (
-                    <span className="flex items-center justify-center gap-2">
-                      <Loader2 className="h-5 w-5 animate-spin" /> {t('enroll.action.processing', 'Processing...')}
-                    </span>
-                  ) : (
-                    t('enroll.action.startCourse', 'Start Course')
-                  )}
-                </Button>
-              )
+              <Button
+                onClick={handleEnrollClick}
+                className="w-full text-lg font-semibold shadow-[0_2px_8px_rgba(37,99,235,0.4)]"
+                disabled={status === "checking"}
+              >
+                {status === "checking" && (user?.user_metadata?.role === 'student') ? (
+                  <span className="flex items-center justify-center gap-2">
+                    <Loader2 className="h-5 w-5 animate-spin" /> {t('enroll.action.processing', 'Processing...')}
+                  </span>
+                ) : (
+                  t('enroll.action.startCourse', 'Start Course')
+                )}
+              </Button>
             )}
 
-            {user && user?.user_metadata?.role !== 'student' && !isEnrolled && (
-              <p className="text-center text-sm text-red-500">{t('enroll.error.roleRequired', 'You must be a student to enroll.')}</p>
-            )}
-
-            {!isEnrolled && status === "enrolled" && (
+            {!isNonStudent && !isEnrolled && status === "enrolled" && (
               <div className="flex flex-col items-center space-y-1 text-green-600">
                 <CheckCircle2 className="w-6 h-6" />
                 <p>{t('enroll.status.success', 'Enrollment successful! Redirecting to your course...')}</p>
               </div>
             )}
-            {!isEnrolled && status === "already" && (
+            {!isNonStudent && !isEnrolled && status === "already" && (
               <div className="flex flex-col items-center space-y-1 text-blue-600">
                 <CheckCircle2 className="w-6 h-6" />
                 <p>{t('enroll.status.already', 'You are already enrolled.')}</p>
@@ -607,10 +617,10 @@ export default function EnrollClient({ slug, initialCourse }: { slug: string; in
                 </Button>
               </div>
             )}
-            {status === "error" && (
-              <div className="flex flex-col items-center space-y-1 text-red-600">
+            {!isNonStudent && status === "error" && (
+              <div className="flex flex-col items-center space-y-1 text-red-600 text-center">
                 <AlertTriangle className="w-6 h-6" />
-                <p>{t('enroll.error.generic', 'Something went wrong. Please try again.')}</p>
+                <p className="text-sm">{errorMessage || t('enroll.error.generic', 'Something went wrong. Please try again.')}</p>
               </div>
             )}
           </div>
@@ -627,9 +637,9 @@ export default function EnrollClient({ slug, initialCourse }: { slug: string; in
           course={course}
           courseId={course.id}
           onClose={() => setShowPaymentModal(false)}
-          onPaymentSuccess={(amountPaid) => {
+          onPaymentSuccess={async (amountPaid) => {
             setShowPaymentModal(false)
-            handleEnroll(Number(amountPaid ?? course.price ?? 3000))
+            await handleEnroll(Number(amountPaid ?? course.price ?? 0))
           }}
           onRewardCodeSuccess={() => {
             setShowPaymentModal(false)

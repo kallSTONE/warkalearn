@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { db, ensureSchemaSynced } from '@/db'
 import { shopCartItems, shopProducts, shopOrders, shopOrderItems } from '@/db/schema'
-import { authenticateRequest } from '@/lib/server/api-auth'
+import { requireStudentRequest } from '@/lib/server/api-auth'
 import { eq, sql } from 'drizzle-orm'
 
 export const dynamic = 'force-dynamic'
@@ -9,7 +9,10 @@ export const revalidate = 0
 
 export async function POST(request: Request) {
   await ensureSchemaSynced()
-  const authResult = await authenticateRequest(request)
+  const authResult = await requireStudentRequest(
+    request,
+    'Log in with your student account to purchase products.'
+  )
   if (!authResult.ok) return authResult.response
 
   try {
