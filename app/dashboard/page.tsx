@@ -511,7 +511,7 @@ export default function DashboardPage() {
                 <Button variant="outline" className="w-full justify-start" asChild>
                   <TransitionLink href="/mentors">
                     <Users className="mr-2 h-4 w-4" />
-                    {t('dashboard.community.findMentor', 'Find a Mentor')}
+                    {t('dashboard.community.findMentor', 'Find Your Mentor')}
                   </TransitionLink>
                 </Button>
                 <Button variant="outline" className="w-full justify-start" asChild>
